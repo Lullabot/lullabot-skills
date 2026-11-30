@@ -5,6 +5,10 @@
 # Run from the DDEV project root:
 #   bash <skill-dir>/scripts/ensure-tooling.sh              # pick a mode (see below)
 #   bash <skill-dir>/scripts/ensure-tooling.sh --container  # install the add-on
+#   bash <skill-dir>/scripts/ensure-tooling.sh --browser=firefox
+#     Host mode's browser: chrome, msedge, chromium or firefox. By default it
+#     uses an installed Chrome, then Edge, then Playwright's Chromium. Chromium
+#     and Firefox are Playwright's own builds, downloaded the first time.
 #
 # Modes:
 #   container  The project already has the e0ipso/ddev-playwright-cli add-on, or
@@ -96,7 +100,7 @@ find_browser_channel() {
 }
 
 host_mode() {
-  local missing=0 channel project work cli
+  local browser="$1" missing=0 channel project work cli
 
   if command -v npx >/dev/null 2>&1; then
     echo "✓ npx present"
@@ -119,14 +123,20 @@ host_mode() {
   work="${work%/}/drupal-demo-recorder/${project}"
   mkdir -p "$work"
 
-  channel="$(find_browser_channel)"
   cli="npx -y @playwright/cli@${CLI_VERSION}"
+  case "$browser" in
+    "") channel="$(find_browser_channel)" ;;
+    chrome|msedge) channel="$browser" ;;
+    chromium|firefox) channel="" ;;
+    *) echo "✗ Unknown browser '${browser}'. Use chrome, msedge, chromium or firefox." >&2; exit 1 ;;
+  esac
   if [ -n "$channel" ]; then
     echo "✓ Using the installed browser (channel: ${channel})"
   else
-    echo "• No Chrome or Edge found — installing Playwright's Chromium…"
-    (cd "$work" && $cli install-browser chromium)
-    channel="chromium"
+    # Playwright can't drive an installed Firefox, only its own patched build.
+    browser="${browser:-chromium}"
+    echo "• Making sure Playwright's ${browser} build is installed…"
+    (cd "$work" && $cli install-browser "$browser")
   fi
   # Video recording needs Playwright's own ffmpeg build (separate from the host's).
   echo "• Making sure Playwright's ffmpeg build for recording is installed…"
@@ -136,8 +146,13 @@ host_mode() {
     exit 1
   fi
 
-  sed "s/\"channel\": \"chromium\"/\"channel\": \"${channel}\"/" "$CONFIG_SRC" > "${work}/cli.config.json"
-  echo "✓ Config: ${work}/cli.config.json (1920×1080)"
+  if [ "$browser" = "firefox" ]; then
+    # channel is Chromium-only.
+    sed -e 's/"browserName": "chromium"/"browserName": "firefox"/' -e '/"channel":/d' "$CONFIG_SRC" > "${work}/cli.config.json"
+  else
+    sed "s/\"channel\": \"chromium\"/\"channel\": \"${channel:-chromium}\"/" "$CONFIG_SRC" > "${work}/cli.config.json"
+  fi
+  echo "✓ Config: ${work}/cli.config.json (1920×1080, ${channel:-$browser})"
 
   echo "--- verification ---"
   ffmpeg -version | head -1
@@ -149,12 +164,22 @@ host_mode() {
   echo "  Overlay path for addInitScript: ${SKILL_DIR}/assets/input-overlay.js"
 }
 
-if [ "${1:-}" = "--container" ]; then
+MODE=""
+BROWSER=""
+for arg in "$@"; do
+  case "$arg" in
+    --container) MODE="container" ;;
+    --browser=*) BROWSER="${arg#--browser=}" ;;
+    *) echo "✗ Unknown option '${arg}'. Use --container or --browser=<chrome|msedge|chromium|firefox>." >&2; exit 1 ;;
+  esac
+done
+
+if [ "$MODE" = "container" ]; then
   container_mode
 elif ddev exec which playwright-cli >/dev/null 2>&1; then
   echo "• The project has the ddev-playwright-cli add-on: using container mode."
   container_mode
 else
   echo "• No ddev-playwright-cli add-on: using host mode (pass --container to install it instead)."
-  host_mode
+  host_mode "$BROWSER"
 fi

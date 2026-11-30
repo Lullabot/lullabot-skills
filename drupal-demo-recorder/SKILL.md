@@ -34,7 +34,14 @@ recording, and it picks one of two modes:
 ```bash
 bash <skill-dir>/scripts/ensure-tooling.sh              # host mode, unless the add-on is installed
 bash <skill-dir>/scripts/ensure-tooling.sh --container  # install the add-on instead
+bash <skill-dir>/scripts/ensure-tooling.sh --browser=firefox  # host mode's browser
 ```
+
+In host mode, `--browser` picks `chrome`, `msedge`, `chromium` or `firefox` (default: an
+installed Chrome, then Edge, then Chromium). Chromium and Firefox are Playwright's own builds:
+it can't drive an installed Firefox. Firefox records at 1080p with the overlay's cursor and
+title cards; its key badges and this skill's drag-and-drop advice are untested there, so check
+its frames closely.
 
 - **Host mode** (the default when the project doesn't have the add-on): `playwright-cli`
   runs on the host with an installed Chrome or Edge (or Playwright's Chromium if neither is
