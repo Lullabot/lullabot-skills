@@ -5,7 +5,17 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 // Repository tooling is not part of the published skill bundle.
-const SKIP_DIRS = new Set(['.git', '.github', '.agents', '.ai', '.claude', '.codex', 'scripts']);
+const SKIP_DIRS = new Set([
+  '.git',
+  '.github',
+  '.agents',
+  '.ai',
+  '.apm-local',
+  '.claude',
+  '.codex',
+  'apm_modules',
+  'scripts',
+]);
 const VALID_DISCIPLINES = new Set([
   'development',
   'content-strategy',

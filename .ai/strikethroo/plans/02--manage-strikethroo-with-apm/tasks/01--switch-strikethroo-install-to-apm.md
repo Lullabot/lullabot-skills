@@ -2,7 +2,7 @@
 id: 1
 group: "apm-install"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-01
 skills:
   - git

@@ -196,9 +196,9 @@ graph TD
     001 --> 003["Task 003: Rewrite the README's Strikethroo section"]
 ```
 
-### Phase 1: Switch to APM
+### ✅ Phase 1: Switch to APM
 **Parallel Tasks:**
-- Task 001: Switch the Strikethroo install to APM
+- ✔️ Task 001: Switch the Strikethroo install to APM
 
 ### Phase 2: Workspace and documentation
 **Parallel Tasks:**

@@ -1,0 +1,7 @@
+# Strikethroo skills, installed locally by `apm install`. See README.md.
+.agents/skills/st-*
+.claude/skills/st-*
+
+# APM's dependency checkouts and local install state
+apm_modules/
+.apm-local/
