@@ -1,7 +1,7 @@
-# Strikethroo skills, installed locally by `apm install`. See README.md.
-.agents/skills/st-*
-.claude/skills/st-*
+# Skills installed by `apm install` from apm.yml. Like build output, they're
+# rebuilt from apm.lock.yaml, so they aren't committed. See README.md.
+.agents/skills/
+.claude/skills/
 
-# APM's dependency checkouts and local install state
+# APM's download cache
 apm_modules/
-.apm-local/

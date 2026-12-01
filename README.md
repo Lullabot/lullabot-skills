@@ -99,7 +99,7 @@ to one release. This is what lives where:
 
 - Committed: the `.ai/strikethroo/` workspace (including plans), `apm.yml` and
   `apm.lock.yaml`.
-- Installed locally and ignored by git: the `st-*` skills in `.agents/skills/`
+- Installed locally and ignored by git: everything in `.agents/skills/`
   and `.claude/skills/`.
 
 ### Setting up Strikethroo
