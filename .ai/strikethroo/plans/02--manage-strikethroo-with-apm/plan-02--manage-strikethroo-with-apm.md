@@ -182,3 +182,31 @@ Work happens on branch `54--adopt-apm` off `main`. The open PRs #45, #50 and #53
 
 - Out of scope: cleanup in #45, #50 and #53; Renovate configuration; backwards-compatibility shims; the pre-existing `lullabot-saas-security-review/meta.yml` validation error.
 - Use a Conventional Commits PR title, for example `chore: install Strikethroo with APM instead of committing it`. No `User-Facing-Change:` trailer is needed because no published skill changes.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001["Task 001: Switch the Strikethroo install to APM"] --> 002["Task 002: Refresh the workspace to 4.9.2"]
+    001 --> 003["Task 003: Rewrite the README's Strikethroo section"]
+```
+
+### Phase 1: Switch to APM
+**Parallel Tasks:**
+- Task 001: Switch the Strikethroo install to APM
+
+### Phase 2: Workspace and documentation
+**Parallel Tasks:**
+- Task 002: Refresh the workspace to 4.9.2 (depends on: 001)
+- Task 003: Rewrite the README's Strikethroo section (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
