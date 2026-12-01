@@ -13,6 +13,7 @@ const SKIP_DIRS = new Set([
   '.apm-local',
   '.claude',
   '.codex',
+  '.vscode',
   'apm_modules',
   'scripts',
 ]);
