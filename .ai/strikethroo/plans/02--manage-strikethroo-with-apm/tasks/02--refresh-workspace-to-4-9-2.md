@@ -2,7 +2,7 @@
 id: 2
 group: "workspace"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-01
 skills:
   - strikethroo-cli

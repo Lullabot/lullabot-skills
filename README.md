@@ -86,35 +86,67 @@ node scripts/validate-skills.js
 
 ## Planning repository changes
 
-[Strikethroo](https://strikethroo.canpicasoft.com/) is installed for development
-of this repository, with a shared workspace in `.ai/strikethroo/` and seven
-workflow skills in `.agents/skills/`. Claude Code discovers the same skills
-through links in `.claude/skills/`. These hidden tooling directories are separate
-from the public skill bundle.
+[Strikethroo](https://strikethroo.canpicasoft.com/) is an optional planning
+workflow for maintainers. It is not part of the published skill bundle, and you
+don't need it to use or contribute to these skills.
 
 Use `st-create-plan` with a work order to prepare a plan. The skill confirms
 scope and compatibility requirements before writing the plan. Review the plan
 before using `st-execute-blueprint` to implement it.
 
-Node.js 22 or later is required. After cloning this repository, initialize the
-ignored local configuration using the installed workspace version:
+[APM](https://github.com/microsoft/apm) installs the Strikethroo skills, pinned
+to one release. This is what lives where:
 
-```bash
-npx strikethroo@4.1.1 init
-```
+- Committed: the `.ai/strikethroo/` workspace (including plans), `apm.yml` and
+  `apm.lock.yaml`.
+- Installed locally and ignored by git: the `st-*` skills in `.agents/skills/`
+  and `.claude/skills/`.
 
-This uses the saved Codex and Claude harness selection and creates the local
-configuration that is intentionally excluded from version control. Then validate
-the workspace with:
+### Setting up Strikethroo
 
-```bash
-npx strikethroo validate
-```
+1. Install Node.js 22 or later.
+2. Install [APM](https://github.com/microsoft/apm). If you'd rather not install
+   it, prefix the command in the next step with
+   `uvx --from apm-cli` (this needs [uv](https://docs.astral.sh/uv/)), so it
+   becomes `uvx --from apm-cli apm install`.
+3. Install the skills:
 
-To refresh the workspace, run `npx strikethroo@latest init` (it remembers the
-Codex and Claude harness selection). Reinstall the workflow skills from
-`e0ipso/strikethroo` into `.agents/skills/` using your skill installer; preserve
-the Claude links when updating.
+   ```bash
+   apm install
+   ```
+
+4. Create the ignored local configuration:
+
+   ```bash
+   npx strikethroo@4.9.2 init
+   ```
+
+   This reuses the saved Codex and Claude harness selection. It also rewrites
+   the timestamp in `.ai/strikethroo/.init-metadata.json`. Discard that change
+   with `git checkout .ai/strikethroo/.init-metadata.json`.
+5. Check the workspace:
+
+   ```bash
+   npx strikethroo validate
+   ```
+
+Already have a clone? After pulling, run `apm install`. You can delete the old
+`.claude/agents/plan-creator.md` and `.codex/agents/plan-creator.toml`, which
+are no longer used.
+
+### Upgrading Strikethroo
+
+1. Change `ref` in `apm.yml` to the new release tag.
+2. Run `apm install`.
+3. Run `npx strikethroo@<same version> init`. This time, keep the changes it
+   makes to `.ai/strikethroo/`.
+4. Commit `apm.yml`, `apm.lock.yaml` and `.ai/strikethroo/` together.
+5. Update the version in the setup steps above.
+
+Do not run `strikethroo update`, or the command in the skills' update notice, in
+this repository. It runs `npx skills update st-*`, which expects skills
+installed by skills.sh and fails with "No installed skills found" on an APM
+checkout.
 
 ## License
 

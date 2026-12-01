@@ -200,10 +200,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Switch the Strikethroo install to APM
 
-### Phase 2: Workspace and documentation
+### ✅ Phase 2: Workspace and documentation
 **Parallel Tasks:**
-- Task 002: Refresh the workspace to 4.9.2 (depends on: 001)
-- Task 003: Rewrite the README's Strikethroo section (depends on: 001)
+- ✔️ Task 002: Refresh the workspace to 4.9.2 (depends on: 001)
+- ✔️ Task 003: Rewrite the README's Strikethroo section (depends on: 001)
 
 ### Post-phase Actions
 
