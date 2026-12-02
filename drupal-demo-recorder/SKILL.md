@@ -55,6 +55,7 @@ Then you still need to know / decide:
 | **1080p desktop frame** | `cli.config.json` viewport 1920×1080; also `await page.setViewportSize({width:1920,height:1080})` at the top of each script. |
 | **Visible mouse + keyboard** | `await page.addInitScript({ path: '<container path>/assets/input-overlay.js' })` BEFORE the first `goto`. Drive via real events (the one rule). Move the mouse in steps between targets (`page.mouse.move(x,y,{steps:8})`) so the cursor visibly travels; nudge it once after entering a view so it is on-screen. |
 | **Step narration** | Show a chapter title card per step: `await page.evaluate((t)=>window.__demoTitle(t,2600), 'Add a component')`. Also add `video-chapter "..."` markers. |
+| **Key badges** | The overlay shows a badge only for shortcuts (Ctrl/Cmd/Alt + key) and Enter, Tab, Escape and arrow keys; typed text shows in its field. To badge every key or none, run `await page.addInitScript(() => { window.__demoKeyBadges = 'all'; })` (or `'off'`) before adding the overlay. |
 | **Scroll the subject into view** | Before acting on / capturing an element: `await locator.scrollIntoViewIfNeeded()` or `window.scrollTo({top,behavior:'smooth'})`, then a short pause. Never act on or screenshot something off-screen. |
 | **Real content** | Show genuine content that renders (real images, real text), not empty placeholders or Lorem. Decide its source in Phase 0. If a component renders blank, STOP and find out why before recording (commonly a broken text format, a missing field value, or an empty reference). |
 | **Natural, even pacing** | Control pacing AT RECORD TIME (see *Pacing* below): dwell after each change, type with a per-key delay, move the mouse in steps. A light post-process slow is optional polish — not the primary lever, and never `slowMo`. |
@@ -120,10 +121,13 @@ to the handle → `mouse.down()` → small `mouse.move` to start the native drag
 drop target's rect → `mouse.move` over it and PAUSE so `dragover` fires → `mouse.up()`.)
 
 ### Phase 3 — Record
-One continuous `run-code` session per video (named session, e.g. `-s=rec`). Inject the
-overlay, set viewport, log in, navigate (`{waitUntil:'domcontentloaded'}` — NEVER `'load'`
-on heavy/edit pages, it can hang), then perform the storyboard with real input + title
-cards + scrolling. Save the raw `.webm` to the project root.
+One continuous `run-code` session per video (named session, e.g. `-s=rec`). Log in
+first, in its own `run-code` before `video-start`: the one-time link lands on the user's
+account form ("set your new password", with their email address), which shouldn't be in
+the video. Then `video-start`, and in the recorded `run-code` inject the overlay, set the
+viewport, navigate (`{waitUntil:'domcontentloaded'}` — NEVER `'load'` on heavy/edit pages,
+it can hang), and perform the storyboard with real input + title cards + scrolling. Save
+the raw `.webm` to the project root.
 
 ### Phase 4 — Process
 Transcode to a shareable H.264 mp4: `scripts/process-video.sh <raw>.webm demos/.../<name> [speed]`.
@@ -139,7 +143,7 @@ A recording you have not watched is not done. Reports of success are not evidenc
 1. `scripts/extract-frames.sh demos/.../<name>.mp4 <tmp-dir> 8` to dump evenly-spaced frames, **and** hand-grab the key moments (mid-drag, modal open, the embed/result, a keystroke instant): `ddev exec ffmpeg -ss <t> -i /var/www/html/<video> -frames:v 1 /var/www/html/<dir>/m.png`.
 2. **Open every frame** (Read the PNG) and check each item:
    - [ ] Exactly **one** cursor visible (watch modals/iframes — a stray second cursor is the classic bug).
-   - [ ] **Key badges** appear while typing (proves real keyboard input, not `fill()`).
+   - [ ] Typed text **appears in the field character by character** (proves real keyboard input, not `fill()`), and **key badges** appear for shortcuts and Enter, Tab, Escape or arrow keys, not for ordinary typing.
    - [ ] The **subject is in view** for each step (nothing important off-screen / cut off).
    - [ ] **Real content rendered** — images load, text is genuine, no empty/placeholder boxes, no error/"Status:" noise.
    - [ ] **No dead-air** tail or >3s static stretch (AJAX re-renders that keep content on screen are fine).
@@ -160,6 +164,7 @@ A recording you have not watched is not done. Reports of success are not evidenc
 - **Two cursors** → the overlay was injected into an iframe without single-cursor forwarding; use the bundled `input-overlay.js` (it forwards child-frame events to one top-frame cursor).
 - **Page hangs on load / Edit surface won't open** → don't use `waitUntil:'load'`; use `domcontentloaded` and `waitForFunction` on a real readiness signal. Heavy/content-rich pages may be slow or hit limits — profile and fix, or pick a lighter representative page, but say so.
 - **Recorded as the wrong user** → log in (drush uli) as the intended role; permissions change what's visible.
+- **Video opens on the login page** → the one-time link's account form (with the user's email address) was recorded. Log in before `video-start`, or trim the start (`ffmpeg -ss <seconds>`).
 - **Edited PHP/templates and nothing changed** → reload the workers: `ddev exec bash -c "killall -USR2 php-fpm"`.
 
 ## Deliverables & housekeeping
