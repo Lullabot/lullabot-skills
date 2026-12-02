@@ -132,10 +132,13 @@ to the handle → `mouse.down()` → small `mouse.move` to start the native drag
 drop target's rect → `mouse.move` over it and PAUSE so `dragover` fires → `mouse.up()`.)
 
 ### Phase 3 — Record
-After the storyboard and mutations have been reviewed, one continuous `run-code` session per video (named session, e.g. `-s=rec`). Inject the
-overlay, set viewport, establish login before video-start, navigate (`{waitUntil:'domcontentloaded'}` — NEVER `'load'`
-on heavy/edit pages, it can hang), then perform the storyboard with real input + title
-cards + scrolling. Save the raw `.webm` to the project root.
+After the storyboard and mutations have been reviewed, one continuous `run-code` session per video (named session, e.g. `-s=rec`). Log in
+first, in its own `run-code` before `video-start`: the one-time link lands on the user's
+account form ("set your new password", with their email address), which shouldn't be in
+the video. Then `video-start`, and in the recorded `run-code` inject the overlay, set the
+viewport, navigate (`{waitUntil:'domcontentloaded'}` — NEVER `'load'` on heavy/edit pages,
+it can hang), and perform the storyboard with real input + title cards + scrolling. Save
+the raw `.webm` to the project root.
 
 ### Phase 4 — Process
 Transcode to a shareable H.264 mp4: `bash "$SKILL_DIR/scripts/process-video.sh" <raw>.webm demos/.../<name> [speed]`.
@@ -172,6 +175,7 @@ A recording you have not watched is not done. Reports of success are not evidenc
 - **Two cursors** → the overlay was injected into an iframe without single-cursor forwarding; use the bundled `input-overlay.js` (it forwards child-frame events to one top-frame cursor).
 - **Page hangs on load / Edit surface won't open** → don't use `waitUntil:'load'`; use `domcontentloaded` and `waitForFunction` on a real readiness signal. Heavy/content-rich pages may be slow or hit limits — profile and fix, or pick a lighter representative page, but say so.
 - **Recorded as the wrong user** → log in (drush uli) as the intended role; permissions change what's visible.
+- **Video opens on the login page** → the one-time link's account form (with the user's email address) was recorded. Log in before `video-start`, or trim the start (`ffmpeg -ss <seconds>`).
 - **Edited PHP/templates and nothing changed** → after reviewing the target service and reload downtime, reload the workers: `ddev exec bash -c "killall -USR2 php-fpm"`.
 
 ## Deliverables & housekeeping
