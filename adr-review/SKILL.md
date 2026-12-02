@@ -204,6 +204,7 @@ When writing any ADR, here or in step 1:
 - Follow the project's existing ADRs for file names (e.g. `0002-follow-lullabot-adrs.md` or `20261111-follow-lullabot-adrs.md`). In a new directory, use `0001-record-architecture-decisions.md` and `0002-follow-lullabot-adrs.md`.
 - Follow their format too. The templates use Nygard's; rewrite them in the project's. For MADR, that's `* Status:` and `* Date:` bullets, "Context and Problem Statement", "Decision Outcome" holding the decision and exceptions, and "Positive Consequences" and "Negative Consequences". Fill in `Deciders` only with names the user gives you.
 - Use today's date, and set the status to Proposed: the team accepts it, not you. A proposed adoption ADR still counts in step 1, so the review includes Lullabot's ADRs; note in the report that it's awaiting acceptance.
+- Don't list it in the ADR index until it's accepted: the index lists accepted ADRs, with deprecated and superseded ones in a table of their own (see [assets/adr-index.md](assets/adr-index.md)).
 
 ## 8. Offer a Google Doc
 

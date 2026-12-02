@@ -87,7 +87,7 @@ For each one the user picks:
 - List links found in the evidence under a "References" section at the end, or the format's own (MADR's "Links"): issue and PR links in commit messages and PR descriptions, drupal.org issues in `composer.json`'s `extra.patches` and in patch files, `@see` and `@todo` links in nearby comments, and links in the docs. Copy each exactly; never build a URL from an issue key (leave `PROJ-123` as text unless the tracker's URL appears in the project), and leave out links carrying tokens or credentials.
 - Follow the project's existing ADRs for file names, using the next free number or date (e.g. `0003-use-vite.md` or `20261111-use-vite.md`).
 - Follow their format too; Nygard's (Title, Date, Status, Context, Decision, Consequences) is the default. For MADR, that's `* Status:` and `* Date:` bullets, "Context and Problem Statement", "Decision Outcome", and "Positive Consequences" and "Negative Consequences". Fill in `Deciders` only with names the user gives you.
-- Date it with today's date, and set the status to Proposed.
+- Date it with today's date, and set the status to Proposed. Don't list it in the ADR index yet, which lists only accepted ADRs (see [assets/adr-index.md](assets/adr-index.md)); say to add it there once it's accepted.
 - Show it, and ask whether to write it, change it, or skip it. Write it only after the user approves.
 
 ## 6. Wrap up

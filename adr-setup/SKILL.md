@@ -34,6 +34,7 @@ These rules apply to every ADR in steps 2 and 3:
 - Follow the project's existing ADRs for file names, using the next free number or date (e.g. `0002-follow-lullabot-adrs.md` or `20261111-follow-lullabot-adrs.md`). In a new directory, use `0001-record-architecture-decisions.md` and `0002-follow-lullabot-adrs.md`.
 - Follow their format too. The templates use Nygard's; rewrite them in the project's. For MADR, that's `* Status:` and `* Date:` bullets, "Context and Problem Statement", "Decision Outcome" holding the decision and exceptions, and "Positive Consequences" and "Negative Consequences". Fill in `Deciders` only with names the user gives you.
 - Use today's date, and set the status to Proposed.
+- **The index:** if the ADR directory has an index (`index.md`, or `README.md` on GitHub and GitLab), or is part of a docs site such as MkDocs, keep it in the format of [assets/adr-index.md](assets/adr-index.md): a table of accepted ADRs (number, decision, date), and a "Deprecated and superseded" table naming what replaced each. Leave Proposed ADRs out until they're accepted, and write "None yet." under an empty table.
 
 ## 1. Check for existing ADRs
 
@@ -67,7 +68,7 @@ If the project has a pull or merge request template (e.g. `.github/pull_request_
 
 ## 5. Next steps
 
-List what was written, and say nothing is committed. When the ADRs go into a pull or merge request, add a remaining task to its description, so they aren't merged while still Proposed: `- [ ] Change the ADRs' status from Proposed to Accepted once the team agrees, before merging`. If the project builds its release notes from commit or pull request titles (e.g. release-please or semantic-release), suggest a title whose type the notes show, so contributors learn the project now records ADRs: check the tool's changelog sections, since release-please hides `docs` by default. Then suggest, if they're installed:
+List what was written, and say nothing is committed. When the ADRs go into a pull or merge request, add a remaining task to its description, so they aren't merged while still Proposed: `- [ ] Change the ADRs' status from Proposed to Accepted once the team agrees, and list them in the ADR index, before merging`. If the project builds its release notes from commit or pull request titles (e.g. release-please or semantic-release), suggest a title whose type the notes show, so contributors learn the project now records ADRs: check the tool's changelog sections, since release-please hides `docs` by default. Then suggest, if they're installed:
 
 - `adr-suggestions`, to draft ADRs for decisions the project has already made;
 - `adr-review`, to check the code against the ADRs once they're accepted.
