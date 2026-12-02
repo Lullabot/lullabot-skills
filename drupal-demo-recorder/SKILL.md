@@ -66,6 +66,7 @@ Then decide within the approved demo scope:
 | **1080p desktop frame** | `cli.config.json` viewport 1920×1080; also `await page.setViewportSize({width:1920,height:1080})` at the top of each script. |
 | **Visible mouse + keyboard** | `await page.addInitScript({ path: '<verified-overlay-container-path>' })` BEFORE the first `goto`. Drive via real events (the one rule). Move the mouse in steps between targets (`page.mouse.move(x,y,{steps:8})`) so the cursor visibly travels; nudge it once after entering a view so it is on-screen. |
 | **Step narration** | Show a chapter title card per step: `await page.evaluate((t)=>window.__demoTitle(t,2600), 'Add a component')`. Also add `video-chapter "..."` markers. |
+| **Key badges** | The overlay shows a badge only for shortcuts (Ctrl/Cmd/Alt + key) and Enter, Tab, Escape and arrow keys; typed text shows in its field. To badge every key or none, run `await page.addInitScript(() => { window.__demoKeyBadges = 'all'; })` (or `'off'`) before adding the overlay. |
 | **Scroll the subject into view** | Before acting on / capturing an element: `await locator.scrollIntoViewIfNeeded()` or `window.scrollTo({top,behavior:'smooth'})`, then a short pause. Never act on or screenshot something off-screen. |
 | **Real content** | Show genuine content that renders (real images, real text), not empty placeholders or Lorem. Decide its source in Phase 0. If a component renders blank, STOP and find out why before recording (commonly a broken text format, a missing field value, or an empty reference). |
 | **Natural, even pacing** | Control pacing AT RECORD TIME (see *Pacing* below): dwell after each change, type with a per-key delay, move the mouse in steps. A light post-process slow is optional polish — not the primary lever, and never `slowMo`. |
@@ -150,7 +151,7 @@ A recording you have not watched is not done. Reports of success are not evidenc
 1. `bash "$SKILL_DIR/scripts/extract-frames.sh" demos/.../<name>.mp4 <project-relative-frame-dir> 8` to dump evenly-spaced frames, **and** hand-grab the key moments (mid-drag, modal open, the embed/result, a keystroke instant): `ddev exec ffmpeg -ss <t> -i /var/www/html/<video> -frames:v 1 /var/www/html/<dir>/m.png`.
 2. **Open every frame** (Read the PNG) and check each item:
    - [ ] Exactly **one** cursor visible (watch modals/iframes — a stray second cursor is the classic bug).
-   - [ ] **Key badges** appear while typing (proves real keyboard input, not `fill()`).
+   - [ ] Typed text **appears in the field character by character** (proves real keyboard input, not `fill()`), and **key badges** appear for shortcuts and Enter, Tab, Escape or arrow keys, not for ordinary typing.
    - [ ] The **subject is in view** for each step (nothing important off-screen / cut off).
    - [ ] **Real content rendered** — images load, text is genuine, no empty/placeholder boxes, no error/"Status:" noise.
    - [ ] **No dead-air** tail or >3s static stretch (AJAX re-renders that keep content on screen are fine).
