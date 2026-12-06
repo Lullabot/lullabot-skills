@@ -145,6 +145,15 @@ Transcode to a shareable H.264 mp4: `bash "$SKILL_DIR/scripts/process-video.sh" 
 Choose reviewed output paths: the video helpers overwrite existing output files. If you paced at record time, pass `1.0` (transcode only); use `1.5` only for the optional light
 slow (see *Pacing*). Never add a scale filter (you recorded at final resolution).
 
+**Animated GIF** (for docs, READMEs, and PR or merge request descriptions that show a flow
+with several steps, where a video won't play inline): `bash "$SKILL_DIR/scripts/make-gif.sh" <raw>.webm <out>.gif [width] [fps] [start]`
+(defaults 960 pixels wide, 8 frames a second). A still screen becomes one frame with a longer
+delay rather than repeated frames, so pauses cost almost nothing; a 15-second flow comes out
+around 1 MB. Pass `start` to skip a blank first second, and record a 2–3 second pause on the
+final screen, which the GIF keeps before it loops. Validate it like a video (pull frames and
+open them), and pull the last frame with ImageMagick (`magick <out>.gif -coalesce -delete 0--2 last.png`),
+since ffmpeg can't seek into a frame that's held.
+
 ### Phase 5 — VALIDATE (mandatory — see below). Iterate until it passes.
 
 ## Validation loop — you MUST look at the actual output
