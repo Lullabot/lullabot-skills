@@ -27,13 +27,17 @@ The `assets/` and `scripts/` paths are in this skill's own directory, not the pr
 
 Ask questions with your tool's multiple-choice prompt when the answers are a few known options (yes or no, or a pick from a list), or as a numbered list if it has none. Split a list too long for one question across several. Leave room for free text when you need a reason or a name.
 
+## Preferences
+
+Before step 1, read the user's ADR preferences for this project with `scripts/prefs.py`, as [references/preferences.md](references/preferences.md) describes: whether the project uses ADRs, which shared ADRs it follows, and defaults for new ADR directories. If `any.adr.enabled` is `false` for the project, say so and stop. Use the saved values without asking, and ask the unset ones together, offering to save the answers for all projects or this project only.
+
 ## Writing ADRs
 
 These rules apply to every ADR in steps 2 and 3:
 
-- Follow the project's existing ADRs for file names, using the next free number or date (e.g. `0002-follow-lullabot-adrs.md` or `20261111-follow-lullabot-adrs.md`). In a new directory, use `0001-record-architecture-decisions.md` and `0002-follow-lullabot-adrs.md`.
+- Follow the project's existing ADRs for file names, using the next free number or date (e.g. `0002-follow-lullabot-adrs.md` or `20261111-follow-lullabot-adrs.md`). In a new directory, use `0001-record-architecture-decisions.md` and `0002-follow-lullabot-adrs.md`, or dates if `any.adr.numbering` is `date`.
 - Keep the slug after the number short: a few words from the title, without articles or filler words (`0006-run-actions-as-owner.md`, not `0006-run-actions-as-the-schedule-owner.md`). The title inside the file can stay a full sentence. If the project has an `AGENTS.md` and it doesn't say how to name ADR files, offer to add this rule to it, so later ADRs follow it too.
-- Follow their format too. The templates use Nygard's; rewrite them in the project's. For MADR, that's `* Status:` and `* Date:` bullets, "Context and Problem Statement", "Decision Outcome" holding the decision and exceptions, and "Positive Consequences" and "Negative Consequences". Fill in `Deciders` only with names the user gives you.
+- Follow their format too, or `any.adr.format` in a new directory. The templates use Nygard's; rewrite them in the project's. For MADR, that's `* Status:` and `* Date:` bullets, "Context and Problem Statement", "Decision Outcome" holding the decision and exceptions, and "Positive Consequences" and "Negative Consequences". Fill in `Deciders` only with names the user gives you.
 - Use today's date, and set the status to Proposed.
 - **The index:** if the ADR directory has an index (`index.md`, or `README.md` on GitHub and GitLab), or is part of a docs site such as MkDocs, keep it in the format of [assets/adr-index.md](assets/adr-index.md): a table of accepted ADRs (number, decision, date), and a "Deprecated and superseded" table naming what replaced each. Leave Proposed ADRs out until they're accepted, and write "None yet." under an empty table.
 
@@ -41,7 +45,7 @@ These rules apply to every ADR in steps 2 and 3:
 
 Look for an ADR directory: `docs/adrs/`, `docs/adr/`, `doc/adr/`, `adrs/`, `adr/`, `docs/decisions/` or `architecture/`. If one exists, read its ADRs' titles, statuses and format (front matter, a Nygard `Date:` line and `## Status` section, or MADR `* Status:` and `* Date:` bullets), counting proposed ones too, and skip the steps below whose ADR already exists. If both exist, say so and stop.
 
-If there's no directory, suggest the one the project already names, in `.adr-dir` (adr-tools), `README.md` or `AGENTS.md`. Otherwise suggest `docs/adrs/` if the project has a `docs/` directory, and `adrs/` if it doesn't. Ask before creating it.
+If there's no directory, suggest the one the project already names, in `.adr-dir` (adr-tools), `README.md` or `AGENTS.md`. Otherwise suggest `any.adr.directory` if it's set, or `docs/adrs/` if the project has a `docs/` directory, and `adrs/` if it doesn't. Ask before creating it.
 
 ## 2. Record architecture decisions
 
@@ -51,7 +55,9 @@ Write "Record architecture decisions" from [assets/record-architecture-decisions
 
 If `README.md`, `AGENTS.md`, `CLAUDE.md` or other docs already say the project follows Lullabot's ADRs, offer to record that as "Follow Lullabot's architecture decisions" from [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md), carrying over any exclusions and their reasons into its "Exceptions" list (ask for any missing reason). Then offer to replace the original text with a link to the ADR, so there's one source of truth.
 
-Otherwise, ask whether the project will follow Lullabot's ADRs, and write the adoption ADR if it will.
+Otherwise, follow `any.adr.upstream`: write the adoption ADR if it lists `https://architecture.lullabot.com`, and skip it if the list is empty. When it's unset, ask whether the project will follow Lullabot's ADRs, and write the adoption ADR if it will.
+
+For each other ADR site in `any.adr.upstream`, write an adoption ADR from the same template, with that site's name and URL in place of Lullabot's. The script below only downloads Lullabot's ADRs, so ask the user for that site's exceptions instead of finding them.
 
 ### Find exceptions
 
@@ -63,9 +69,9 @@ Say this is a first pass, not a full check, and suggest running the `adr-review`
 
 ## 4. Ask for ADRs in future changes (optional)
 
-Offer to add [assets/agents-section.md](assets/agents-section.md) to the project's root `AGENTS.md` (or `CLAUDE.md` if there's no `AGENTS.md`), so agents check code against the ADRs and draft one for each new decision. Leave out the Lullabot clause if the project doesn't follow Lullabot's ADRs. Skip this if either file already says the same. The file loads into every session and belongs to the project, so add only that section.
+Unless `any.adr.agents_section` answers it, offer to add [assets/agents-section.md](assets/agents-section.md) to the project's root `AGENTS.md` (or `CLAUDE.md` if there's no `AGENTS.md`), so agents check code against the ADRs and draft one for each new decision. Leave out the Lullabot clause if the project doesn't follow Lullabot's ADRs. Skip this if either file already says the same. The file loads into every session and belongs to the project, so add only that section.
 
-If the project has a pull or merge request template (e.g. `.github/pull_request_template.md` or `.gitlab/merge_request_templates/`), also offer to add one checklist item: `- [ ] If this change makes an architecture decision, its ADR is included.`
+If the project has a pull or merge request template (e.g. `.github/pull_request_template.md` or `.gitlab/merge_request_templates/`), also offer to add one checklist item, unless `any.adr.pr_template_item` answers it: `- [ ] If this change makes an architecture decision, its ADR is included.`
 
 ## 5. Next steps
 

@@ -30,9 +30,11 @@ Ask questions with your tool's multiple-choice prompt when the answers are a few
 
 ## 1. Find existing ADRs
 
+First read the user's ADR preferences for this project: `scripts/prefs.py --project <id> get any.adr.enabled` and `get any.adr.upstream`, where `<id>` is the repository's host and path from `git remote get-url origin` (e.g. `github.com/Lullabot/example`). If `any.adr.enabled` is `false`, the project has opted out of ADRs: say so and stop unless the user asks to go on.
+
 Look for an ADR directory: `docs/adrs/`, `docs/adr/`, `doc/adr/`, `adrs/`, `adr/`, `docs/decisions/` or `architecture/`. Read each ADR's title, status and format (front matter, a Nygard `Date:` line and `## Status` section, or MADR `* Status:` and `* Date:` bullets), including proposed ones. Take the status from the `status` field or section, not the file name, and skip templates and other files that aren't ADRs.
 
-If there's none, offer to set one up first: use the `adr-setup` skill if it's installed. Otherwise suggest the directory the project names in `.adr-dir`, `README.md` or `AGENTS.md`, or else `docs/adrs/` if `docs/` exists and `adrs/` if not, ask before creating it, and write "Record architecture decisions" there from [assets/record-architecture-decisions.md](assets/record-architecture-decisions.md). Then ask whether the project follows Lullabot's ADRs (https://architecture.lullabot.com); if it does, write [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md) after step 3, with the Exceptions found there.
+If there's none, offer to set one up first: use the `adr-setup` skill if it's installed. Otherwise suggest the directory the project names in `.adr-dir`, `README.md` or `AGENTS.md`, or else `docs/adrs/` if `docs/` exists and `adrs/` if not, ask before creating it, and write "Record architecture decisions" there from [assets/record-architecture-decisions.md](assets/record-architecture-decisions.md). Then ask whether the project follows Lullabot's ADRs (https://architecture.lullabot.com), unless the user's `any.adr.upstream` preference answers it; if it does, write [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md) after step 3, with the Exceptions found there.
 
 ## 2. Gather candidate decisions
 
