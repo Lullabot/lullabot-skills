@@ -16,7 +16,7 @@ Edits ship to both surfaces as soon as they hit `main`. Treat every commit as a 
 Each skill folder must contain:
 
 - `SKILL.md` — the Claude Code skill definition. Frontmatter must declare `name` and `description`. Both fields must be on a single line each (multi-line YAML breaks the prompt-library generator).
-- `meta.yml` — prompt-library metadata: `title`, `discipline` (one of `development`, `content-strategy`, `design`, `project-management`, `quality-assurance`, `sales-marketing`), `date`, optional `tags`, optional manual `version` / `lastUpdated` / `changelog`.
+- `meta.yml` — prompt-library metadata: `title`, `discipline` (one value or a list; at least one must be `admin`, `development`, `content-strategy`, `design`, `project-management`, `quality-assurance` or `sales-marketing`), `date`, optional `tags`, optional manual `version` / `lastUpdated` / `changelog`.
 
 Companion files (`scripts/`, `references/`, `assets/`, etc.) live alongside `SKILL.md` and are copied to the public site verbatim.
 

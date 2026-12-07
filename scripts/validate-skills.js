@@ -17,7 +17,10 @@ const SKIP_DIRS = new Set([
   'apm_modules',
   'scripts',
 ]);
+// Keep in sync with VALID_DISCIPLINES in Lullabot/prompt_library's
+// scripts/generate-skill-pages.js, which builds the public site.
 const VALID_DISCIPLINES = new Set([
+  'admin',
   'development',
   'content-strategy',
   'design',
@@ -44,23 +47,38 @@ function parseFrontmatter(filePath) {
   return parseSimpleYaml(raw.slice(4, end), filePath);
 }
 
+function unquote(value) {
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    return value.slice(1, -1);
+  }
+  return value;
+}
+
 function parseSimpleYaml(raw, filePath) {
   const data = {};
+  // A top-level key with no inline value may be followed by a "- item" list.
+  let listKey = null;
   for (const line of raw.split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
-    if (/^\s/.test(line)) continue;
+    if (/^\s/.test(line)) {
+      const item = line.match(/^\s+-\s+(.*)$/);
+      if (listKey && item) {
+        if (!Array.isArray(data[listKey])) data[listKey] = [];
+        data[listKey].push(unquote(item[1].trim()));
+      }
+      continue;
+    }
 
     const match = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+    listKey = null;
     if (!match) continue;
 
-    let value = match[2].trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
+    const value = unquote(match[2].trim());
     data[match[1]] = value;
+    if (value === '') listKey = match[1];
   }
 
   if (Object.keys(data).length === 0) {
@@ -120,10 +138,15 @@ function validateAll() {
       const meta = parseSimpleYaml(readFile(metaPath), metaPath);
       if (!meta.title) errors.push(`${skillName}/meta.yml is missing title`);
       if (!meta.date) errors.push(`${skillName}/meta.yml is missing date`);
-      if (!meta.discipline) {
+      // One discipline or a list. Like the site generator, at least one
+      // declared value must be supported; the rest are ignored.
+      const declared = [].concat(meta.discipline || []).filter(Boolean);
+      if (declared.length === 0) {
         errors.push(`${skillName}/meta.yml is missing discipline`);
-      } else if (!VALID_DISCIPLINES.has(meta.discipline)) {
-        errors.push(`${skillName}/meta.yml discipline "${meta.discipline}" is invalid`);
+      } else if (!declared.some((d) => VALID_DISCIPLINES.has(d))) {
+        errors.push(
+          `${skillName}/meta.yml has no supported discipline (declared ${declared.join(', ')})`
+        );
       }
     } catch (error) {
       errors.push(error.message);
