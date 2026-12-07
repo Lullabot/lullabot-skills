@@ -1,0 +1,7 @@
+# Skills installed by `apm install` from apm.yml. Like build output, they're
+# rebuilt from apm.lock.yaml, so they aren't committed. See README.md.
+.agents/skills/
+.claude/skills/
+
+# APM's download cache
+apm_modules/

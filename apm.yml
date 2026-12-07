@@ -1,0 +1,17 @@
+# Development tooling for maintainers of this repository, installed with APM
+# (https://github.com/microsoft/apm). Nothing here is part of the published
+# skill bundle; see the "Planning repository changes" section of README.md.
+name: lullabot-skills
+version: 0.0.0
+description: Development tooling for the Lullabot skills bundle
+targets:
+  - claude
+  - codex
+devDependencies:
+  apm:
+    # Keep this ref on the same release as `.ai/strikethroo/.init-metadata.json`.
+    # `skills: ["*"]` installs the skills as plain folders instead of a native
+    # Claude plugin, which doesn't load in worktrees or `claude -p` runs.
+    - git: e0ipso/strikethroo
+      ref: v4.9.4
+      skills: ["*"]
