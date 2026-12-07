@@ -127,12 +127,20 @@ to one release. This is what lives where:
 5. Check the workspace:
 
    ```bash
-   npx strikethroo validate
+   npx strikethroo@4.9.2 validate
    ```
 
-Already have a clone? After pulling, run `apm install`. You can delete the old
-`.claude/agents/plan-creator.md` and `.codex/agents/plan-creator.toml`, which
-are no longer used.
+Already have a clone? After pulling, run `apm install`. If it stops on a
+conflicting file in `.agents/skills/st-*`, that file is left over from an
+earlier skill installer. Remove the old copies and run it again:
+
+```bash
+rm -rf .agents/skills/st-* .claude/skills/st-*
+apm install
+```
+
+You can delete the old `.claude/agents/plan-creator.md` and
+`.codex/agents/plan-creator.toml`, which are no longer used.
 
 ### Upgrading Strikethroo
 

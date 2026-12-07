@@ -218,7 +218,7 @@ graph TD
 
 ### Results
 
-Strikethroo is now an APM dev dependency instead of committed files. `apm.yml` pins `e0ipso/strikethroo` at `v4.9.2` and `apm.lock.yaml` resolves it to `c49ecfbc4088dd059bf15bcb7e18f0ac91f4b887`. The committed `st-*` skills, their Claude links, `LICENSE.strikethroo`, and both `plan-creator` agent files are removed, and a root `.gitignore` keeps the APM-installed skills, `apm_modules/` and `.apm-local/` out of commits. `npx strikethroo@4.9.2 init` refreshed `.ai/strikethroo/` (`CODE_REVIEW.md`, `POST_EXECUTION.md`, `anti-rationalization.md`, `.init-metadata.json`) with no changes to existing plans. `scripts/validate-skills.js` skips APM's folders, and the README's "Planning repository changes" section documents setup, upgrades, and the `strikethroo update` warning.
+Strikethroo is now an APM dev dependency instead of committed files. `apm.yml` pins `e0ipso/strikethroo` at `v4.9.2` and `apm.lock.yaml` resolves it to `c49ecfbc4088dd059bf15bcb7e18f0ac91f4b887`. The committed `st-*` skills, their Claude links, `LICENSE.strikethroo`, and both `plan-creator` agent files are removed, and a root `.gitignore` keeps everything in `.agents/skills/` and `.claude/skills/`, plus `apm_modules/`, out of commits. APM ignores `.apm-local/` with its own `.gitignore`. `npx strikethroo@4.9.2 init` refreshed `.ai/strikethroo/` (`CODE_REVIEW.md`, `POST_EXECUTION.md`, `anti-rationalization.md`, `.init-metadata.json`) with no changes to existing plans. `scripts/validate-skills.js` skips APM's folders, and the README's "Planning repository changes" section documents setup, upgrades, and the `strikethroo update` warning.
 
 All Self Validation steps passed on a fresh clone of the branch: no Strikethroo files tracked; `apm install` installs the seven skills with a clean `git status`; `init` exits 0 without a TTY and creates no agent files; `validate` reports "No findings. Workspace is consistent."; the APM-installed `find-strikethroo-root.cjs` resolves the committed workspace.
 
@@ -231,6 +231,7 @@ All Self Validation steps passed on a fresh clone of the branch: no Strikethroo 
 - On a fresh clone, `apm install` (APM 0.39.3) also creates an empty `.vscode/` folder. git ignores it, but `validate-skills.js` reported it as a skill folder missing `SKILL.md`. Fixed during post-execution cleanup by adding `.vscode` to `SKIP_DIRS`.
 - `node scripts/validate-skills.js` still fails on `lullabot-saas-security-review/meta.yml is missing discipline`. This is pre-existing on `main` and out of scope.
 - The 4.9.2 refresh changed `CODE_REVIEW.md`: the review gate now runs only when `code_review.enabled: true` is set in the local, ignored `config/config.yaml`.
+- After this summary was first written, the root `.gitignore` was widened from the `st-*` patterns in the Architectural Approach to all of `.agents/skills/` and `.claude/skills/`, matching how APM's docs treat deployed files as build output rebuilt from `apm.lock.yaml`. `.apm-local/` was dropped from it because APM ignores that folder with its own `.gitignore`, so the `git check-ignore` check for `.apm-local` in Self Validation step 2 no longer matches the root file.
 
 ### Necessary follow-ups
 
