@@ -118,7 +118,7 @@ to one release. This is what lives where:
 4. Create the ignored local configuration:
 
    ```bash
-   npx strikethroo@4.9.2 init
+   npx strikethroo@4.9.4 init
    ```
 
    This reuses the saved Codex and Claude harness selection. It also rewrites
@@ -127,7 +127,7 @@ to one release. This is what lives where:
 5. Check the workspace:
 
    ```bash
-   npx strikethroo@4.9.2 validate
+   npx strikethroo@4.9.4 validate
    ```
 
 Already have a clone? After pulling, run `apm install`. If it stops on a

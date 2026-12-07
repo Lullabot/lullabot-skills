@@ -13,5 +13,5 @@ devDependencies:
     # `skills: ["*"]` installs the skills as plain folders instead of a native
     # Claude plugin, which doesn't load in worktrees or `claude -p` runs.
     - git: e0ipso/strikethroo
-      ref: v4.9.2
+      ref: v4.9.4
       skills: ["*"]
