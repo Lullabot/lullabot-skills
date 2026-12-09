@@ -67,7 +67,7 @@ If some attachments upload and others fail, gh still creates the issue or commen
 
 ## Upload directly (fallback)
 
-Use the bundled helper (`<skill-dir>/scripts/gh-upload-attachment.sh`):
+Use the bundled helper (`"$SKILL_DIR/scripts/gh-upload-attachment.sh"`):
 
 ```bash
 bash "$SKILL_DIR/scripts/gh-upload-attachment.sh" screenshot.png --markdown --alt="Checkout form with the ZIP field overlapping the submit button"

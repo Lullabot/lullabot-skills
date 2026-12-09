@@ -45,7 +45,9 @@ foreach ($manifest as $type => $rows) {
       $report['entities'][] = ['type' => $type, 'id' => $row['id'], 'status' => 'already absent'];
       continue;
     }
-    if ((string) $entity->label() !== $row['label']) {
+    // Users are identified by account name: label() is the display name, which modules can alter.
+    $current = $type === 'user' ? $entity->getAccountName() : $entity->label();
+    if ((string) $current !== $row['label']) {
       throw new \RuntimeException("Identity mismatch for {$type} {$row['id']}; no entities were deleted.");
     }
     $pending[$type . ':' . $row['id']] = $entity;

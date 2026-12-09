@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tunnel.sh — Helper script for managing Cloudflare Tunnels
-# Part of the Cloudflare Tunnel agent-neutral skill
+# Part of the Cloudflare Tunnel skill
 #
 # Usage:
 #   tunnel.sh <command> [args]
@@ -113,14 +113,10 @@ cmd_quick() {
   local port="${1:?Usage: $0 quick <port> [protocol]}"
   local protocol="${2:-http}"
 
-  if [[ -f "$HOME/.cloudflared/config.yaml" ]] || [[ -f "$HOME/.cloudflared/config.yml" ]]; then
-    echo "Warning: ~/.cloudflared/config.yaml exists. Quick tunnels may fail."
-    echo "Prefer a named tunnel; review existing configuration and a restoration plan before relocating it."
-  fi
-
   echo "Starting quick tunnel to ${protocol}://localhost:${port}..."
   echo "Press Ctrl+C to stop."
-  $CLOUDFLARED tunnel --url "${protocol}://localhost:${port}" &
+  # A config file's ingress rules override --url, even for quick tunnels.
+  $CLOUDFLARED tunnel --config /dev/null --url "${protocol}://localhost:${port}" &
   local pid=$!
   echo "$pid" > "$PID_FILE"
   wait "$pid"

@@ -9,12 +9,19 @@ import unittest
 SCRIPT = Path(__file__).parents[1] / 'scripts/cleanup.php'
 STUB = r'''<?php
 class DemoEntity {
-  public function __construct(public $id, public $name) {}
-  public function label() { return $this->name; }
+  public function __construct(public $id, public $name, public $display = NULL) {}
+  public function label() { return $this->display ?? $this->name; }
+  public function getAccountName() { return $this->name; }
   public function delete() { echo "DELETED:" . $this->id . "\n"; }
 }
 class DemoStorage {
-  public function load($id) { return new DemoEntity($id, $id == 42 ? 'owned demo' : 'different entity'); }
+  public function load($id) {
+    if ($id == 17) {
+      // A user whose display name was altered, e.g. by the realname module.
+      return new DemoEntity($id, 'secdemo_editor', 'Sec Demo Editor');
+    }
+    return new DemoEntity($id, $id == 42 ? 'owned demo' : 'different entity');
+  }
 }
 class DemoManager {
   public function hasDefinition($type) { return TRUE; }
@@ -49,6 +56,10 @@ class CleanupTests(unittest.TestCase):
         result = self.run_cleanup({'node': [{'id': 42, 'label': 'owned demo'}, {'id': 43, 'label': 'owned demo'}]}, True)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn('DELETED:', result.stdout)
+    def test_user_matched_by_account_name_not_display_name(self):
+        result = self.run_cleanup({'user': [{'id': 17, 'label': 'secdemo_editor'}]}, True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('DELETED:17', result.stdout)
     def test_protected_user_rejected(self):
         result = self.run_cleanup({'user': [{'id': 1, 'label': 'different entity'}]}, True)
         self.assertNotEqual(result.returncode, 0)

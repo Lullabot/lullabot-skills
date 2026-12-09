@@ -34,7 +34,16 @@ git -C "$R" stash list
 git -C "$R" submodule status --recursive
 ```
 
-Inspect operation markers using `git -C "$R" rev-parse --git-path <marker>` for MERGE_HEAD, REBASE_HEAD, CHERRY_PICK_HEAD, REVERT_HEAD, BISECT_LOG, rebase-apply, and rebase-merge. This works for linked worktrees as well as ordinary checkouts. Read actual diffs and untracked file contents when needed; filenames alone cannot establish disposability. Inspect initialized submodules for local changes/commits before any submodule update. Do not expose private source or credentials to ineligible AI tooling.
+Check for an operation in progress. This prints only markers that exist, and works in linked worktrees:
+
+```bash
+for m in MERGE_HEAD REBASE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG rebase-apply rebase-merge; do
+  p=$(git -C "$R" rev-parse --path-format=absolute --git-path "$m")
+  [ -e "$p" ] && echo "$m"
+done
+```
+
+Read actual diffs and untracked file contents when needed; filenames alone cannot establish disposability. Inspect initialized submodules for local changes/commits before any submodule update. Do not expose private source or credentials to ineligible AI tooling.
 
 ## 2. Halt on work or uncertainty
 

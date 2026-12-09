@@ -119,9 +119,16 @@ approaches fail silently:
 
 **The working pattern: pass `command=` a JSON array of argv** (`["bash","-c","<script>"]`).
 A JSON array is honored verbatim, so the script string runs through a real shell with
-pipes/redirects intact. Carry the file content as base64 inside that script:
+pipes/redirects intact. The bundled companion builds that script, carrying the file content as base64.
 
-Confirm the exact service ID and docroot with read-only commands first (`tugboat ls services preview=<preview-id>` and a reviewed `ls` command). Then use the bundled companion:
+Find the default service (the one with the preview URL) and confirm the docroot with read-only commands first. The docroot is usually `$TUGBOAT_ROOT/web` for Drupal, and `$TUGBOAT_ROOT` is usually `/var/lib/tugboat`:
+
+```bash
+tugboat ls services preview=<preview-id>
+tugboat shell <service-id> command="ls /var/lib/tugboat/web/index.php"
+```
+
+Then use the bundled companion. With `--execute` it prints `ls -l` of the uploaded file:
 
 ```bash
 # Preview only: does not contact Tugboat or write a command file.
@@ -133,8 +140,8 @@ python3 "$SKILL_DIR/scripts/upload_file.py" report.html \
 The companion constructs the JSON argv and quotes the destination for the remote Bash script. It defaults to preserving existing files; `--overwrite` is an explicit additional reviewed effect. File bytes are carried in the command arguments, so use sanitized public data only. Large files may exceed local/remote argv limits; stop on that error instead of silently splitting the upload. Read [scripts/upload_file.py](scripts/upload_file.py) when adapting it, and verify local payload behavior with `python3 -m unittest discover -s "$SKILL_DIR/tests"`.
 
 **Re-uploading:** preview files placed this way live outside git, so a `tugboat rebuild`
-(or a fresh build) wipes them — just re-run the steps above to restore the file. Use
-`printf %s` (not `echo`) so no trailing newline corrupts binary payloads.
+(or a fresh build) wipes them. Re-run the `upload_file.py` command above with `--execute`
+to restore the file.
 
 ### Listing and Filtering Resources
 

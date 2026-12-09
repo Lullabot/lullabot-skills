@@ -285,7 +285,7 @@ htmx.config.globalViewTransitions = false;
 htmx.config.scrollBehavior = 'instant'; // or 'smooth', 'auto'
 htmx.config.selfRequestsOnly = true;
 htmx.config.allowScriptTags = false;
-htmx.config.allowEval = false; // Enable only for reviewed features that require evaluation
+htmx.config.allowEval = true; // Default. false disables hx-on*, trigger filters and js: values
 ```
 
 Or via meta tag:
@@ -396,7 +396,7 @@ Run the bundled companion from the working project after code/command review:
 python3 "$SKILL_DIR/scripts/dev_server.py" --directory ./prototype --port 8000
 ```
 
-It binds only to `127.0.0.1`, serves the selected dedicated directory, and returns a sample HTML fragment for `/api/*`. Keep private files and symlinks out of that directory. Read [scripts/dev_server.py](scripts/dev_server.py) to adapt the handler; this example is not a production server. Verify it with `python3 -m unittest discover -s "$SKILL_DIR/tests"`.
+It binds only to `127.0.0.1`, serves the selected dedicated directory, and returns a sample HTML fragment for GET and POST `/api/*`. Keep private files and symlinks out of that directory. Read [scripts/dev_server.py](scripts/dev_server.py) to adapt the handler; this example is not a production server. Verify it with `python3 -m unittest discover -s "$SKILL_DIR/tests"`.
 
 ## Practical Implementation Lessons
 

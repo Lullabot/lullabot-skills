@@ -17,7 +17,7 @@
 - Future Enhancements
 - See Also
 
-An agent-neutral skill that automates mutation testing analysis and test quality improvement.
+A skill that automates mutation testing analysis and test quality improvement.
 
 ## What It Does
 
@@ -56,7 +56,7 @@ This will:
 /improve-test-quality server/routes/projects.js --auto
 ```
 
-Automatically implements the requested local test edits; command review, data eligibility, and sharing gates in SKILL.md still apply.
+Lists the Stryker and test commands once for approval, then implements improvements without asking at each step.
 
 ### Custom Target Score
 

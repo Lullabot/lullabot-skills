@@ -71,7 +71,8 @@ if ddev exec which ffmpeg >/dev/null 2>&1 && ddev exec which ffprobe >/dev/null 
 else
   echo "• Adding ffmpeg to the web image (.ddev/web-build/Dockerfile.ffmpeg)…"
   mkdir -p .ddev/web-build
-  if [ -e .ddev/web-build/Dockerfile.ffmpeg ]; then
+  if [ -e .ddev/web-build/Dockerfile.ffmpeg ] \
+     && ! grep -q '^# Added by the drupal-demo-recorder skill' .ddev/web-build/Dockerfile.ffmpeg; then
     echo "ERROR: existing Dockerfile.ffmpeg requires manual review; refusing overwrite." >&2
     exit 1
   fi

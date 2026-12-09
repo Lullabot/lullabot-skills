@@ -13,7 +13,7 @@ Resolve `SKILL_DIR` to the absolute directory containing the loaded `SKILL.md`, 
 
 ## Safety and review
 
-Starting either tunnel exposes the selected local service to the internet. Before starting, a human reviews the port, rendered pages, endpoints, authentication, and whether the data is eligible for public exposure; a random URL is not access control. Prefer a disposable service containing public or synthetic data. Login, tunnel creation, DNS/access changes, and installing packages need review of the exact target and effects. Stop the foreground tunnel with Ctrl+C; use the helper stop command only for a tunnel started by that helper and verify the PID. Review the URL and audience before sharing it. Do not remove existing Cloudflare configuration merely to bypass a quick-tunnel error.
+Starting either tunnel exposes the selected local service to the internet, and a random URL is not access control. Quick tunnels are throwaway: don't expose a service that holds private data or has no login. Before starting a named tunnel, a human reviews the port, rendered pages, endpoints, authentication, and whether the data is eligible for public exposure. Prefer a disposable service containing public or synthetic data. Login, tunnel creation, DNS/access changes, and installing packages need review of the exact target and effects. Stop the foreground tunnel with Ctrl+C; use the helper stop command only for a tunnel started by that helper and verify the PID. Review the URL and audience before sharing it.
 
 Outside a verified secure sandbox, a human must read and understand unreviewed shell commands and generated code before execution. Always review MCP data-changing operations if an MCP alternative is used. Use least privilege; tool installation requires Security Team review and verification of upstream identity. Personal information requires approved tooling integrated with its source system; confidential information requires specifically approved tools; non-public information requires tools that neither train on nor retain it. Never send sensitive non-public data to public AI models. Stop when eligibility is unknown. An AI check does not replace human self-review before sharing, publishing, or handing work to another reviewer.
 
@@ -22,7 +22,7 @@ Expose any local web service to the internet instantly using Cloudflare Tunnel (
 
 ## Quick Start
 
-After the human exposure review in Safety and review, run the helper with the selected local port:
+Run the helper with the local port. The URL is public to anyone who has it, so don't expose a service that holds private data or has no login:
 
 ```bash
 bash "$SKILL_DIR/scripts/tunnel.sh" quick <port>
@@ -56,7 +56,7 @@ On macOS this uses Homebrew. On Linux it detects apt/yum/pacman automatically.
 - URL changes each time the tunnel restarts
 - Max 200 concurrent in-flight requests
 - No Server-Sent Events (SSE) support
-- Will not work if a `config.yaml` exists in `~/.cloudflared/`
+- Ignores `~/.cloudflared/config.yml` when started through the helper
 
 **Named Tunnel** (for persistent access):
 - Requires a Cloudflare account and authentication
@@ -149,7 +149,7 @@ bash "$SKILL_DIR/scripts/tunnel.sh" quick 8080
 
 ## Troubleshooting
 
-- **"config.yaml exists" error with quick tunnels:** Quick tunnels fail if `~/.cloudflared/config.yaml` exists. Prefer a named tunnel. Only relocate existing configuration after reviewing its purpose and an explicit restoration plan.
+- **Quick tunnel 404s or serves the wrong port:** cloudflared applies the ingress rules in `~/.cloudflared/config.yml` (or `config.yaml`) even to quick tunnels, overriding `--url`. The helper passes `--config /dev/null` to prevent this; add the same flag when running `cloudflared` directly. The "Configuration file /dev/null was empty" error it logs is harmless.
 - **HTTP 429 errors:** Quick tunnels cap at 200 concurrent in-flight requests. For higher traffic, use a named tunnel.
 - **SSE not working:** Quick tunnels do not support Server-Sent Events. Use a named tunnel instead.
 - **Tunnel stops when terminal closes:** Run with `nohup` or `screen`/`tmux` to persist across terminal sessions.

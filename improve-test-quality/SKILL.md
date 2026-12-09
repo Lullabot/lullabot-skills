@@ -15,7 +15,7 @@ Resolve `SKILL_DIR` to the absolute directory containing the loaded `SKILL.md`, 
 
 ## Safety and review
 
-Tests and Stryker run project code with filesystem/network access; they are not intrinsically a secure sandbox. A human reviews the commands, test setup/teardown, dependencies, and destructive or service side effects before host execution. Use isolated fixtures and read-only service credentials where possible. `--auto` permits the requested local test edits only; it does not waive command review, authorize package installation, production writes, or commit/publish. Use the installed Stryker binary rather than allowing `npx` to download a missing package. Keep source code and reports in eligible tooling, remove private fixture data, and have a human review assertions and results before sharing or requesting code review. Stop at the iteration limit and explain remaining mutants instead of changing production behavior to inflate the score.
+Tests and Stryker run project code with filesystem/network access; they are not intrinsically a secure sandbox. A human reviews the commands, test setup/teardown, dependencies, and destructive or service side effects before host execution. Use isolated fixtures and read-only service credentials where possible. `--auto` replaces per-step questions with one up-front review of the commands; it does not authorize package installation, production writes, or commit/publish. `npx --no` runs the project's own Stryker and refuses to download one; if Stryker isn't installed, ask before adding it. Keep source code and reports in eligible tooling, remove private fixture data, and have a human review assertions and results before sharing or requesting code review. Stop at the iteration limit and explain remaining mutants instead of changing production behavior to inflate the score.
 
 Outside a verified secure sandbox, a human must read and understand unreviewed shell commands and generated code before execution. Always review MCP data-changing operations if an MCP alternative is used. Use least privilege; tool installation requires Security Team review and verification of upstream identity. Personal information requires approved tooling integrated with its source system; confidential information requires specifically approved tools; non-public information requires tools that neither train on nor retain it. Never send sensitive non-public data to public AI models. Stop when eligibility is unknown. An AI check does not replace human self-review before sharing, publishing, or handing work to another reviewer.
 
@@ -69,7 +69,7 @@ Parse the arguments provided after the command:
 - `<file-path>`: Path to the source file to improve tests for (e.g., `server/routes/projects.js`)
 
 **Optional flags:**
-- `--auto`: Implement the requested local test improvements without repeated edit questions; retain command, mutation, and sharing review gates
+- `--auto`: List the commands this run will use (the Stryker and test commands) once for approval, then implement improvements and re-run tests without further questions
 - `--target N`: Target mutation score percentage (default: 85)
 - `--max-iterations N`: Maximum improvement cycles (default: 3)
 - `--dry-run`: Show recommendations without making changes
@@ -116,8 +116,8 @@ Parse the arguments provided after the command:
 
 1. **Run mutation testing for the specific file only**
    - **IMPORTANT**: Use the `--mutate` flag to only run mutations for the target file
-   - Execute: `./node_modules/.bin/stryker run --mutate "{file-path}"`
-   - Example: `./node_modules/.bin/stryker run --mutate "server/routes/slack.js"`
+   - Execute: `npx --no @stryker-mutator/core run --mutate "{file-path}"`
+   - Example: `npx --no @stryker-mutator/core run --mutate "server/routes/slack.js"`
    - This is much faster than running all mutations (typically 30-60 seconds vs 10+ minutes)
    - Inform user: "Running mutation testing for {file-path}... (this may take 30-60 seconds)"
    - Wait for completion
@@ -225,9 +225,9 @@ Parse the arguments provided after the command:
 
    Your choice (1-4):
    ```
-   Use the the available question interface or plain conversation tool to get user's choice.
+   Use the available question interface, or ask in the conversation, to get the user's choice.
 
-4. **Auto mode (--auto flag)** - Skip to implementation:
+4. **Auto mode (--auto flag)** - Once the user has approved the listed commands, skip to implementation:
    ```
    🤖 Auto mode: Will implement improvements automatically
    ```
@@ -318,7 +318,7 @@ Parse the arguments provided after the command:
 
 1. **Re-run mutation testing for the specific file only**
    - **IMPORTANT**: Use the `--mutate` flag to only run mutations for the target file
-   - Execute: `./node_modules/.bin/stryker run --mutate "{file-path}"`
+   - Execute: `npx --no @stryker-mutator/core run --mutate "{file-path}"`
    - Wait for completion
 
 2. **Parse new results using the utility**
@@ -442,7 +442,7 @@ Parse the arguments provided after the command:
 
 2. **Ask for confirmation when uncertain**
    - Use conversation or the available question interface for choices
-   - Do not make destructive changes without specific authorization; --auto does not waive review
+   - Do not make destructive changes without specific authorization; --auto replaces per-step questions with that one up-front review
    - Explain trade-offs clearly
 
 3. **Provide actionable feedback**

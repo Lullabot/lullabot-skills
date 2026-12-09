@@ -22,7 +22,9 @@ def build_command(data: bytes, destination: str, overwrite: bool = False) -> lis
     encoded = base64.b64encode(data).decode('ascii')
     # Quote the destination as shell syntax; JSON alone is not shell escaping.
     protect = '' if overwrite else 'set -C; '
-    script = f"set -eu; set -o pipefail; {protect}printf %s {shlex.quote(encoded)} | base64 -d > {shlex.quote(destination)}"
+    quoted = shlex.quote(destination)
+    # set -e skips the listing when the write fails, e.g. on the no-overwrite guard.
+    script = f"set -eu; set -o pipefail; {protect}printf %s {shlex.quote(encoded)} | base64 -d > {quoted}; ls -l {quoted}"
     return ['bash', '-c', script]
 
 

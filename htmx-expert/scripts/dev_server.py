@@ -19,6 +19,14 @@ class HtmxHandler(SimpleHTTPRequestHandler):
         else:
             super().do_GET()
 
+    def do_POST(self):
+        # Lets hx-post examples work: read and discard the body, answer like GET.
+        if urlparse(self.path).path.startswith('/api/'):
+            self.rfile.read(int(self.headers.get('Content-Length', 0)))
+            self.do_GET()
+        else:
+            self.send_error(405)
+
 
 def create_server(directory: Path, port: int) -> HTTPServer:
     directory = directory.resolve()
