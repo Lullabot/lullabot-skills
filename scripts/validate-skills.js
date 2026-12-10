@@ -103,7 +103,7 @@ function validateAll(root = ROOT) {
     const skillFile = path.join(root, skillName, 'SKILL.md');
     const metaFile = path.join(root, skillName, 'meta.yml');
     for (const file of [skillFile, metaFile]) {
-      if (!fs.existsSync(file)) errors.push(`${path.relative(root, file)} is missing ${path.basename(file)}`);
+      if (!fs.existsSync(file)) errors.push(`${path.relative(root, path.dirname(file))}/ is missing ${path.basename(file)}`);
     }
     if (fs.existsSync(skillFile)) {
       try {
