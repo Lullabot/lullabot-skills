@@ -29,10 +29,12 @@ blockquotes
 browsable
 chatbots
 checkmarks
+cutover
 duplicative
 exfiltrates
 exfiltration
 followable
+footgun
 frontmatter
 gifs
 hostnames
@@ -60,9 +62,11 @@ worktrees
 
 # Installed package/tool names, services, libraries, and documented project domains.
 # Preserve exact dependency names and literal URLs rather than respelling commands.
+acli
 Ahrefs
 antibot
 ffprobe
+glab
 GTmetrix
 hemingwayapp
 idiomorph
@@ -73,18 +77,21 @@ Lunaris
 opensource
 openpyxl
 pacman
+phpstan
 Prerender
 pyyaml
 Rendertron
 reportlab
 Sitebulb
 Tagify
+Taskfile
 Terakeet
 trycloudflare
 tugboatqa
 
 # CLI flags, shell/PHP/SQL identifiers, browser events, and documented API values.
 # libx264 is the complete ffmpeg codec name, not an English word or broad prefix.
+adrs
 afterbegin
 afterend
 beforebegin
@@ -101,6 +108,7 @@ keyup
 libx264
 longtext
 mergerequest
+mktemp
 movflags
 nohup
 oneline
@@ -170,6 +178,7 @@ Gonder
 Haolai
 Korattur
 LAAA
+Nygard
 Raya
 Tecra
 Willison
@@ -182,3 +191,26 @@ localfile
 NOTICKET
 PHPEOF
 secdemo
+
+# Artists, studios, and franchises named as style anchors in nano-banana-prompt.
+# Temporary: revisit with https://github.com/Lullabot/lullabot-skills/issues/79,
+# which decides whether the skill may name them. Accepting spelling is not approval.
+Albrecht
+Beksinski
+Bresson
+Foss
+Frazetta
+Froud
+Giger
+Gundam
+Gustave
+Junji
+Leibovitz
+Lovecraftian
+Mucha
+Rackham
+Terryl
+Weta
+Whelan
+Whitlatch
+Wrightson

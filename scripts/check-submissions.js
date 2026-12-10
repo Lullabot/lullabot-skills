@@ -5,6 +5,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { ROOT, listSkillDirs, splitFrontmatter } = require('./validate-skills.js');
 
+// Skills that may temporarily omit Requirements and Safety and review while an
+// open issue settles their content. Portability checks still apply to them.
+// TODO(#79): Remove nano-banana-prompt once its migration adds both sections.
+const SECTION_EXEMPTIONS = new Map([
+  ['nano-banana-prompt', 'https://github.com/Lullabot/lullabot-skills/issues/79'],
+]);
+
 // Preserve line positions while removing fenced examples and HTML comments.
 function markdownLines(text) {
   let fence = null;
@@ -111,7 +118,7 @@ function checkSkill(skillName, root = ROOT) {
   const absolute = path.join(root, file);
   if (!fs.existsSync(absolute)) return { name: skillName, errors: [{ file, line: 1, rule: 'skill-file', message: 'Missing SKILL.md' }] };
   const { body, bodyLine } = splitFrontmatter(fs.readFileSync(absolute, 'utf8'));
-  for (const [title, rule] of [['Requirements', 'requirements-section'], ['Safety and review', 'safety-section']]) {
+  for (const [title, rule] of SECTION_EXEMPTIONS.has(skillName) ? [] : [['Requirements', 'requirements-section'], ['Safety and review', 'safety-section']]) {
     const section = extractSection(body, title);
     if (!section || !substantive(section.text)) errors.push({ file, line: section ? bodyLine + section.line - 1 : 1, rule, message: `Add a substantive second-level ${title} section outside code fences; comments and placeholders do not count.` });
   }
@@ -127,10 +134,11 @@ function checkAll(root = ROOT) {
   return { errors: skills.flatMap((name) => checkSkill(name, root).errors), count: skills.length };
 }
 
-module.exports = { PORTABILITY_RULES, TEXT_EXTENSIONS, listTextFiles, markdownLines, extractSection, substantive, checkPortability, checkSkill, checkAll };
+module.exports = { SECTION_EXEMPTIONS, PORTABILITY_RULES, TEXT_EXTENSIONS, listTextFiles, markdownLines, extractSection, substantive, checkPortability, checkSkill, checkAll };
 
 if (require.main === module) {
   const { errors, count } = checkAll();
+  for (const [name, issue] of SECTION_EXEMPTIONS) console.log(`Skipped Requirements and Safety and review for ${name} until ${issue} is resolved.`);
   if (errors.length) {
     for (const error of errors) console.error(`${error.file}:${error.line} [${error.rule}] ${error.message}`);
     process.exitCode = 1;

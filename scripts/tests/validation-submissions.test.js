@@ -30,6 +30,14 @@ test('disclosures require actual substantive second-level sections outside code 
   assert.deepEqual(checkAll(fixture(t)).errors, []);
 });
 
+test('section exemptions skip only the disclosure sections, not portability', (t) => {
+  const root = fixture(t);
+  fs.mkdirSync(path.join(root, 'nano-banana-prompt'));
+  fs.writeFileSync(path.join(root, 'nano-banana-prompt', 'SKILL.md'), '---\nname: nano-banana-prompt\ndescription: Use when testing an exemption.\n---\nRead $ARGUMENTS.\n');
+  const rules = checkSkill('nano-banana-prompt', root).errors.map((e) => e.rule);
+  assert.deepEqual(rules, ['agent-arguments']);
+});
+
 test('known runtime dependencies fail with rule and exact file location, including companions', (t) => {
   const root = fixture(t, sections + '\npython ${CLAUDE_SKILL_DIR}/scripts/tool.py\nRead $ARGUMENTS.\nnode .claude/skills/example/tool.js\nUse the built-in /security-review.\n');
   fs.mkdirSync(path.join(root, 'example', 'scripts'));
