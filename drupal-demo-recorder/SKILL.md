@@ -1,13 +1,13 @@
 ---
 name: drupal-demo-recorder
-description: Use when asked to record demo videos or screenshots of a Drupal site (running under DDEV) to share with people — e.g. "make a demo video of a feature", "record a walkthrough", "capture screenshots of this flow for the team", "show this working". Produces 1080p, narrated, validated, presentable captures driven through the real UI with e0ipso/ddev-playwright-cli. Do NOT use for writing automated/CI Playwright tests (use the playwright-cli skill) or for non-Drupal / non-DDEV recording.
+description: Use when asked to record demo videos or screenshots of a Drupal site (running under DDEV) to share with people — e.g. "make a demo video of a feature", "record a walkthrough", "capture screenshots of this flow for the team", "show this working". Produces 1080p, narrated, validated, presentable captures driven through the real UI with playwright-cli, on the host or in DDEV (e0ipso/ddev-playwright-cli). Do NOT use for writing automated/CI Playwright tests (use the playwright-cli skill) or for non-Drupal / non-DDEV recording.
 ---
 
 # drupal-demo-recorder
 
 ## Requirements
 
-Bash, DDEV and a working container runtime; a running Drupal project with Drush, authorized demo-role access, and `e0ipso/ddev-playwright-cli` (Chromium). The web container needs ffmpeg and ffprobe; host helpers use standard Unix utilities including `seq`, `cut`, `cp`, and `mkdir`. The agent needs a way to inspect images and final video. The add-on's CLI help or its supplied `playwright-cli` skill provides command mechanics; if that skill is unavailable use `ddev exec playwright-cli --help`.
+Bash, DDEV and a working container runtime; a running Drupal project with Drush and authorized demo-role access. Either host mode (Node.js with `npx`, ffmpeg and ffprobe on the host, and an installed Chrome or Edge or Playwright's own browser build) or container mode (`e0ipso/ddev-playwright-cli` with Chromium, and ffmpeg and ffprobe in the web container); see *Setup*. Host helpers use standard Unix utilities including `seq`, `cut`, `cp`, and `mkdir`. The agent needs a way to inspect images and final video. The `playwright-cli` skill or the CLI's `--help` provides command mechanics.
 
 Resolve `SKILL_DIR` to the absolute directory containing the loaded `SKILL.md`, using the skill location supplied by the agent or locating this file. Set it explicitly (for example, `SKILL_DIR="/path/to/installed/drupal-demo-recorder"`); do not derive it from the project working directory. Run project-relative commands from the working project and use `"$SKILL_DIR/..."` for companions.
 
@@ -41,30 +41,59 @@ If a native interaction seems hard (HTML5 drag-and-drop, a modal in an iframe), 
 
 ## Setup — inspect first, apply reviewed changes
 
-From the DDEV project root, run the helper in check mode. It reports missing tooling without installing, starting, restarting, or writing project files:
+From the DDEV project root, run the helper in check mode. It picks one of two modes and
+reports missing tooling without installing, downloading, starting, restarting, or writing files:
 
 ```bash
-bash "$SKILL_DIR/scripts/ensure-tooling.sh"
+bash "$SKILL_DIR/scripts/ensure-tooling.sh"                  # host mode, unless the add-on is installed
+bash "$SKILL_DIR/scripts/ensure-tooling.sh" --container      # container mode instead
+bash "$SKILL_DIR/scripts/ensure-tooling.sh" --browser=firefox  # host mode's browser
 ```
 
-After human review of missing packages, project changes, and restart downtime, run the same command with `--apply` to authorize these setup effects. It ensures:
-- **`e0ipso/ddev-playwright-cli`** — the recorder CLI (also provides the `playwright-cli` skill this builds on). Installed via `ddev add-on get`; chromium is built into the web image on restart.
-- **`ffmpeg`/`ffprobe`** — added persistently via `.ddev/web-build/Dockerfile.ffmpeg`.
-- **`.playwright/cli.config.json`** — copied from `assets/cli.config.example.json` (1920×1080 + `ignoreHTTPSErrors` for DDEV's self-signed cert) if absent.
+After human review of the downloads or project changes it lists (and restart downtime in
+container mode), run the same command with `--apply` to authorize these setup effects. On an
+already-equipped project it is a no-op. Check mode is the default; missing tooling is a setup
+limitation until approved.
 
-> With `--apply`, it modifies `.ddev/` and triggers one `ddev restart` (brief downtime) only when the add-on
-> or ffmpeg are missing; on an already-equipped project it is a no-op. Check mode is the default; missing tooling is a setup limitation until approved.
+In host mode, `--browser` picks `chrome`, `msedge`, `chromium` or `firefox` (default: an
+installed Chrome, then Edge, then Chromium). Chromium and Firefox are Playwright's own builds:
+it can't drive an installed Firefox. Firefox records at 1080p with the overlay's cursor and
+title cards; its key badges and this skill's drag-and-drop advice are untested there, so check
+its frames closely.
+
+- **Host mode** (the default when the project doesn't have the add-on): `playwright-cli`
+  runs on the host with an installed Chrome or Edge (or Playwright's Chromium if neither is
+  installed), against the site's `https://<project>.ddev.site` URL, and ffmpeg runs on the
+  host. The project isn't changed: the 1080p config goes in a work directory outside it, which
+  the script prints. Needs Node.js (`npx`) and ffmpeg on the host; `--apply` downloads the
+  pinned `@playwright/cli` from npm and Playwright's own ffmpeg build for recording (and its
+  browser, if needed) to Playwright's cache. Run every `playwright-cli`
+  command from the work directory (its `.playwright-cli/` output goes there), as
+  `npx -y @playwright/cli@<version> …` with the version the script prints, and pass the
+  config when opening the browser: `open --config=<work dir>/cli.config.json about:blank`.
+- **Container mode** (the project already has `e0ipso/ddev-playwright-cli`, or you pass
+  `--container`): `playwright-cli` and ffmpeg run in the web container, through
+  `ddev exec`. `--apply` installs the add-on with `ddev add-on get` (which builds Chromium
+  into the web image), adds ffmpeg through `.ddev/web-build/Dockerfile.ffmpeg`, creates
+  `.playwright/cli.config.json` from `assets/cli.config.example.json` if absent, and restarts
+  DDEV once (brief downtime), only for what's missing.
+
+Both configs set a 1920×1080 viewport and `ignoreHTTPSErrors` for DDEV's self-signed
+certificate. The rest of this skill reads the same in both modes; the `playwright-cli` skill
+documents the commands. The add-on installs that skill in container mode; in host mode, if
+it isn't installed, run `npx -y @playwright/cli@<version> install --skills --global` once, or
+read `--help`.
 
 Then decide within the approved demo scope:
 - **Which user/role** to record as. Establish login before starting video; keep the token out of narration/files. Log in with a one-time link: `LOGIN=$(ddev drush --uri=<site-url> uli --name=<user>)`, then `goto` it. The link is single-use — **regenerate it every recording run**.
-- Resolve the overlay into the container mount. If the loaded skill is outside the project, copy only `"$SKILL_DIR/assets/input-overlay.js"` to a reviewed project path such as `.demo-recording/input-overlay.js` (check for existing files first). Verify the project mount with `ddev exec pwd` and `ddev exec test -f /var/www/html/.demo-recording/input-overlay.js`; then use `/var/www/html/.demo-recording/input-overlay.js` for `addInitScript`. A host absolute skill path is not automatically available inside DDEV.
+- The overlay's path for `addInitScript`. In host mode, use `"$SKILL_DIR/assets/input-overlay.js"` (the script prints the full path). In container mode, `playwright-cli` runs **inside the container**, so resolve the overlay into the container mount. If the loaded skill is outside the project, copy only `"$SKILL_DIR/assets/input-overlay.js"` to a reviewed project path such as `.demo-recording/input-overlay.js` (check for existing files first). Verify the project mount with `ddev exec pwd` and `ddev exec test -f /var/www/html/.demo-recording/input-overlay.js`; then use `/var/www/html/.demo-recording/input-overlay.js` for `addInitScript`. A host absolute skill path is not automatically available inside DDEV.
 
 ## Non-negotiable quality requirements
 
 | Requirement | How |
 | --- | --- |
-| **1080p desktop frame** | `cli.config.json` viewport 1920×1080; also `await page.setViewportSize({width:1920,height:1080})` at the top of each script. |
-| **Visible mouse + keyboard** | `await page.addInitScript({ path: '<verified-overlay-container-path>' })` BEFORE the first `goto`. Drive via real events (the one rule). Move the mouse in steps between targets (`page.mouse.move(x,y,{steps:8})`) so the cursor visibly travels; nudge it once after entering a view so it is on-screen. |
+| **1080p desktop frame** | `cli.config.json` viewport 1920×1080; also `await page.setViewportSize({width:1920,height:1080})` at the top of each script, and `video-start <name>.webm --size=1920x1080` (without `--size`, the video is scaled down to fit 800×800). |
+| **Visible mouse + keyboard** | `await page.addInitScript({ path: '<verified overlay path>' })` BEFORE the first `goto`. Drive via real events (the one rule). Move the mouse in steps between targets (`page.mouse.move(x,y,{steps:8})`) so the cursor visibly travels; nudge it once after entering a view so it is on-screen. |
 | **Step narration** | Show a chapter title card per step: `await page.evaluate((t)=>window.__demoTitle(t,2600), 'Add a component')`. Also add `video-chapter "..."` markers. |
 | **Key badges** | The overlay shows a badge only for shortcuts (Ctrl/Cmd/Alt + key) and Enter, Tab, Escape and arrow keys; typed text shows in its field. To badge every key or none, run `await page.addInitScript(() => { window.__demoKeyBadges = 'all'; })` (or `'off'`) before adding the overlay. |
 | **Scroll the subject into view** | Before acting on / capturing an element: `await locator.scrollIntoViewIfNeeded()` or `window.scrollTo({top,behavior:'smooth'})`, then a short pause. Never act on or screenshot something off-screen. |
@@ -72,6 +101,7 @@ Then decide within the approved demo scope:
 | **Natural, even pacing** | Control pacing AT RECORD TIME (see *Pacing* below): dwell after each change, type with a per-key delay, move the mouse in steps. A light post-process slow is optional polish — not the primary lever, and never `slowMo`. |
 | **No dead air** | A click that triggers a navigation/heavy re-render makes Playwright auto-wait; the frame freezes. After such a click wait only ~2s then `video-stop`, and/or trim the tail. Never ship >3s of a static screen. |
 | **Screenshots = viewport, scrolled** | Capture the viewport with the relevant part scrolled in — NOT `--full-page` (full-page captures overlap fixed toolbars/palettes and look broken). 1080p stills pulled from the finished video are ideal. |
+| **Screenshots for docs** | For stills taken on their own, for a README, docs page or blog post, use a narrower window, about 1440×1000 (`page.setViewportSize`), so the subject fills more of the image, and collapse Drupal's Navigation sidebar with its **Collapse sidebar** button (it stays collapsed for the session) unless the sidebar is the subject. Add numbered callouts only where they help, and check that none overlaps another callout, another box, or the content it points at. |
 
 ## Pacing — make it readable without making it sluggish
 
@@ -138,10 +168,11 @@ account form ("set your new password", with their email address), which shouldn'
 the video. Then `video-start`, and in the recorded `run-code` inject the overlay, set the
 viewport, navigate (`{waitUntil:'domcontentloaded'}` — NEVER `'load'` on heavy/edit pages,
 it can hang), and perform the storyboard with real input + title cards + scrolling. Save
-the raw `.webm` to the project root.
+the raw `.webm` to the work directory in host mode, or the project root in container mode.
 
 ### Phase 4 — Process
-Transcode to a shareable H.264 mp4: `bash "$SKILL_DIR/scripts/process-video.sh" <raw>.webm demos/.../<name> [speed]`.
+Transcode to a shareable H.264 mp4, from the project root: `bash "$SKILL_DIR/scripts/process-video.sh" <raw>.webm demos/.../<name> [speed]`.
+In host mode the raw video is in the work directory, so pass `<work dir>/<name>.webm`.
 Choose reviewed output paths: the video helpers overwrite existing output files. If you paced at record time, pass `1.0` (transcode only); use `1.5` only for the optional light
 slow (see *Pacing*). Never add a scale filter (you recorded at final resolution).
 
@@ -151,7 +182,7 @@ slow (see *Pacing*). Never add a scale filter (you recorded at final resolution)
 
 A recording you have not watched is not done. Reports of success are not evidence.
 
-1. `bash "$SKILL_DIR/scripts/extract-frames.sh" demos/.../<name>.mp4 <project-relative-frame-dir> 8` to dump evenly-spaced frames, **and** hand-grab the key moments (mid-drag, modal open, the embed/result, a keystroke instant): `ddev exec ffmpeg -ss <t> -i /var/www/html/<video> -frames:v 1 /var/www/html/<dir>/m.png`.
+1. `bash "$SKILL_DIR/scripts/extract-frames.sh" demos/.../<name>.mp4 <project-relative-frame-dir> 8` to dump evenly-spaced frames, **and** hand-grab the key moments (mid-drag, modal open, the embed/result, a keystroke instant): `ffmpeg -ss <t> -i <video> -frames:v 1 <dir>/m.png` (in container mode, `ddev exec ffmpeg` with `/var/www/html/` paths).
 2. **Open every frame** (Read the PNG) and check each item:
    - [ ] Exactly **one** cursor visible (watch modals/iframes — a stray second cursor is the classic bug).
    - [ ] Typed text **appears in the field character by character** (proves real keyboard input, not `fill()`), and **key badges** appear for shortcuts and Enter, Tab, Escape or arrow keys, not for ordinary typing.
