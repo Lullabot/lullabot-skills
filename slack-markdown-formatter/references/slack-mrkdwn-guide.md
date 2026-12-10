@@ -108,6 +108,8 @@ code block
 
 ## Links
 
+This section covers `mrkdwn` for the API, webhooks, and Block Kit. For text pasted into the Slack editor, use standard `[text](url)` links instead.
+
 ### Standard Links with Text
 
 **Syntax:** `<url|link text>`

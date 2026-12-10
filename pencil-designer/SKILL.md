@@ -29,7 +29,7 @@ This skill provides comprehensive guidance for working with Pencil — a vector 
 
 ## Critical Rules
 
-1. **Use Pencil MCP tools to inspect the active document** so editor state and node identities stay consistent. Treat the format reference as documentation, not permission to bypass the editor.
+1. **NEVER read `.pen` files directly** (Read, Grep, `cat`, or any other file tool). Contents are encrypted and only accessible via Pencil MCP tools. The format reference is documentation, not a way around the editor.
 2. **Always start with `get_editor_state()`** to understand the current context before making changes
 3. **Use `get_screenshot`** periodically to validate design changes visually
 4. **Limit `batch_design` to ~25 operations per call** to avoid overwhelming the system

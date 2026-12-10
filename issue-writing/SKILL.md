@@ -11,7 +11,7 @@ No external tools are required to draft from supplied context. Verification need
 
 ## Safety and review
 
-A human submitter must read the entire draft and supporting evidence, verify claims and acceptance criteria, and understand proposed decisions before filing or handing it to another reviewer. Explicit filing intent does not substitute for this human self-review. Review every MCP data-changing operation, including creation, edits, labels, and uploads, against the authorized project and scope. Read-only search does not authorize posting.
+A human submitter must read the entire draft and supporting evidence, verify claims and acceptance criteria, and understand proposed decisions before filing or handing it to another reviewer. Review every MCP data-changing operation, including creation, edits, labels, and uploads, against the authorized project and scope. Read-only search does not authorize posting.
 
 Classify issue text, logs, screenshots, and attachment metadata; public trackers and uploads are external destinations. Remove secrets, personal/customer data, private URLs, and other client names. Non-public material needs tools that neither train on nor retain it; confidential material needs specific approval and personal information needs a specifically approved integrated tool. Use the private security-reporting channel for vulnerabilities. Keep factual reproduction distinct from inference, respect project AI policies, and disclose relevant AI assistance. Verify and review any reproduction commands outside secure sandboxes before execution.
 
@@ -21,7 +21,7 @@ An issue is a compact request and decision record for someone else, often someon
 
 You are responsible for every issue you submit. Treat AI-generated text as a draft, not as evidence or a substitute for understanding. Verify every factual claim, rewrite the issue in your own words, and make sure you can explain each proposed decision. Never excuse an error or unsupported choice by saying that AI wrote it.
 
-When assisting someone who will submit under their name, present a draft for their review unless they explicitly asked you to file it. Surface unresolved facts and decisions; do not hide them behind polished language.
+When assisting someone who will submit under their name, present a draft for their review. If they explicitly asked you to file it, show the final title, body, labels, and target project once, then file after they confirm. Surface unresolved facts and decisions; do not hide them behind polished language.
 
 ## Before you file
 

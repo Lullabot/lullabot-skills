@@ -60,7 +60,15 @@ Slack's mrkdwn is NOT standard markdown. Key differences include:
 
 ### Links
 
-For API/webhook or Block Kit `mrkdwn` fields, use `<url|text>` as documented by [Slack’s formatting guide](https://docs.slack.dev/messaging/formatting-message-text/). A human Slack editor may handle pasted Markdown differently; preview in the actual destination and do not assume those editor behaviors apply to API fields.
+Link syntax depends on where the message goes. Assume it will be pasted into the Slack editor unless it is for the API, a webhook, or Block Kit.
+
+**Pasted into the Slack editor (default):** use standard markdown links. `<url|text>` often does not render when pasted.
+
+```
+[link text](https://example.com)
+```
+
+**API, webhook, or Block Kit `mrkdwn` fields:** use `<url|text>`, as documented by [Slack’s formatting guide](https://docs.slack.dev/messaging/formatting-message-text/).
 
 ```
 <https://example.com|link text>
@@ -151,7 +159,7 @@ Block Kit messages can embed mrkdwn text in specific text fields using:
 ### Step 2: Apply Slack-Specific Syntax
 - Replace `**bold**` with `*bold*`
 - Replace `*italic*` with `_italic_`
-- Convert links to `<url|text>` for API `mrkdwn`; preview pasted editor text in its actual context
+- Keep `[text](url)` links for text pasted into the Slack editor (the default); use `<url|text>` for API, webhook, or Block Kit `mrkdwn`
 - Add Slack mentions using `<@user>` or `<#channel>` format
 - Remove unsupported features (headings, tables, etc.)
 
