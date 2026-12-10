@@ -13,7 +13,6 @@
     "spellcheck": "cspell --config cspell.json --no-progress"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "0.132.1",
     "cspell": "10.3.6",
     "yaml": "2.9.1"
   }
