@@ -76,10 +76,14 @@ changelog:
 
 This repo is the source of truth for skill content. Edits made here flow downstream to the prompt library site automatically on push to `main`. Open PRs directly against this repo.
 
-Before opening a PR, validate skill structure:
+Use Node.js 22.18 or later and the pinned development dependencies. Before opening
+a PR, run the same deterministic checks as CI:
 
 ```bash
-node scripts/validate-skills.js
+npm ci
+npm run validate
+npm run check:skills
+npm run spellcheck
 ```
 
 **Before committing, review your staged changes and write a `User-Facing-Change:` trailer for substantive skill changes.** Describe the user-observable effect in plain language; the public site renders these trailers as per-skill changelog entries. Cosmetic / internal commits skip the trailer. See `AGENTS.md` for the full convention.

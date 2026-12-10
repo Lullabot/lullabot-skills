@@ -80,13 +80,16 @@ When in doubt, ask whether the change affects what users can do with the skill o
 
 ## Validating changes locally before pushing
 
-Validate the skill bundle structure:
+Use Node.js 22.18 or later and the lockfile-pinned dependencies:
 
 ```bash
-node scripts/validate-skills.js
+npm ci
+npm run validate
+npm run check:skills
+npm run spellcheck
 ```
 
-This checks that each top-level skill directory has `SKILL.md` and `meta.yml`, that `SKILL.md` declares `name` and `description`, that the declared `name` matches the directory name, and that `meta.yml` has valid prompt-library metadata.
+`npm run validate` checks that each top-level skill directory has `SKILL.md` and `meta.yml`, that `SKILL.md` declares `name` and `description`, that the declared `name` matches the directory name, and that `meta.yml` has valid prompt-library metadata.
 
 ## Skill authoring best practices
 
