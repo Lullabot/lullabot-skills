@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { reviewSkill } = require('../review-skill.js');
+const { reviewSkill, resolveTargets } = require('../review-skill.js');
 function fixture(t, description, body) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-advisory-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -24,4 +24,9 @@ test('XML tags and missing local references remain mechanical advisory findings'
 test('invalid scalar types do not crash the advisory reviewer', (t) => {
   const root = fixture(t, '[not, scalar]', '# Example\n');
   assert.doesNotThrow(() => reviewSkill('example', root));
+});
+
+test('CLI targets accept several skills and default to the full bundle', () => {
+  assert.deepEqual(resolveTargets(['adr-review/', 'humanizer', './adr-review']), ['adr-review', 'humanizer']);
+  assert.deepEqual(resolveTargets([], () => ['all', 'skills']), ['all', 'skills']);
 });

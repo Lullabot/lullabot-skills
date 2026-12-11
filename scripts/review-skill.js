@@ -11,6 +11,7 @@
 // Usage:
 //   node scripts/review-skill.js                # review every skill
 //   node scripts/review-skill.js reviewing-skills   # review one skill
+//   node scripts/review-skill.js adr-review humanizer  # review several skills
 //
 // Checks (all non-blocking) are drawn from the vendored rubric at
 //   reviewing-skills/references/skill-best-practices.md
@@ -246,16 +247,15 @@ function marker(severity) {
   return severity === ISSUE ? 'issue   ' : 'suggest ';
 }
 
-function main() {
-  const arg = process.argv[2];
-  let targets;
-  if (arg) {
-    const name = path.basename(arg.replace(/\/+$/, ''));
-    targets = [name];
-  } else {
-    targets = listSkillDirs();
-  }
+// Accepts skill names or paths (CI passes the skills a PR changes); with none,
+// reviews every skill.
+function resolveTargets(args, list = listSkillDirs) {
+  if (args.length === 0) return list();
+  return [...new Set(args.map((arg) => path.basename(arg.replace(/\/+$/, ''))))];
+}
 
+function main() {
+  const targets = resolveTargets(process.argv.slice(2));
   const results = targets.map((name) => reviewSkill(name));
   const stale = checkRubricStaleness();
 
@@ -291,4 +291,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { reviewSkill, checkRubricStaleness };
+module.exports = { reviewSkill, checkRubricStaleness, resolveTargets };
