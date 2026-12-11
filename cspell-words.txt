@@ -192,6 +192,17 @@ NOTICKET
 PHPEOF
 secdemo
 
+# Lullabot and Drupal ecosystem vocabulary accepted before any skill uses it, so new
+# skills do not fail on it. Unlike the sections above, these are not yet in use.
+Acquia
+Amazee
+Drupalisms
+HMAC
+Lando
+Lullabots
+PHPCS
+Vite
+
 # Artists, studios, and franchises named as style anchors in nano-banana-prompt.
 # Temporary: revisit with https://github.com/Lullabot/lullabot-skills/issues/79,
 # which decides whether the skill may name them. Accepting spelling is not approval.
