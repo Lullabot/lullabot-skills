@@ -56,7 +56,7 @@ jobs:
             echo 'has_skills=false' >> "$GITHUB_OUTPUT"
             # Only used to replace an earlier comment, such as when skill
             # changes are removed from the PR; no new comment is created.
-            echo "This pull request doesn't change any skills right now, so there's nothing to check." >> review-comment.md
+            echo "☕ This pull request doesn't change any skills right now, so there's nothing to check." >> review-comment.md
             exit 0
           fi
           echo 'has_skills=true' >> "$GITHUB_OUTPUT"
