@@ -243,8 +243,14 @@ function checkRubricStaleness() {
   return null;
 }
 
+// Single-code-point emoji render consistently, including inside the PR
+// comment's code block. The comment's intro explains what each one means.
 function marker(severity) {
-  return severity === ISSUE ? 'issue   ' : 'suggest ';
+  return severity === ISSUE ? '🔧' : '💡';
+}
+
+function plural(count, noun) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 // Accepts skill names or paths (CI passes the skills a PR changes); with none,
@@ -264,25 +270,25 @@ function main() {
 
   for (const { name, findings } of results) {
     if (findings.length === 0) {
-      console.log(`\n${name}: no best-practice findings.`);
+      console.log(`\n✅ ${name}: looks good!`);
       continue;
     }
     console.log(`\n${name}:`);
     for (const f of findings) {
       if (f.severity === ISSUE) issueCount++;
       else suggestCount++;
-      console.log(`  ${marker(f.severity)}- ${f.msg}`);
+      console.log(`  ${marker(f.severity)} ${f.msg}`);
     }
   }
 
   if (stale) {
     suggestCount++;
     console.log('\nmaintenance:');
-    console.log(`  ${marker(stale.severity)}- ${stale.msg}`);
+    console.log(`  ${marker(stale.severity)} ${stale.msg}`);
   }
 
   console.log(
-    `\nReviewed ${results.length} skill(s): ${issueCount} issue(s), ${suggestCount} suggestion(s). Advisory only — nothing blocks.`
+    `\nChecked ${plural(results.length, 'skill')}: ${marker(ISSUE)} ${issueCount} worth fixing, ${marker(SUGGEST)} ${suggestCount} optional. Nothing here blocks merging.`
   );
 
   // Advisory by design: never fail the build.

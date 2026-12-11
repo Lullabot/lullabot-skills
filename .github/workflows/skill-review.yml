@@ -56,14 +56,17 @@ jobs:
             echo 'has_skills=false' >> "$GITHUB_OUTPUT"
             # Only used to replace an earlier comment, such as when skill
             # changes are removed from the PR; no new comment is created.
-            echo "This PR does not change any skills as of ${HEAD_SHA:0:7}, so there is nothing to review." >> review-comment.md
+            echo "This pull request doesn't change any skills right now, so there's nothing to check." >> review-comment.md
             exit 0
           fi
           echo 'has_skills=true' >> "$GITHUB_OUTPUT"
           node scripts/review-skill.js "${skills[@]}" > review-output.txt
           cat review-output.txt
+          rubric="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/reviewing-skills/references/skill-best-practices.md"
           {
-            echo 'Deterministic authoring advice for the skills this PR changes. Findings never block a merge or replace human review. The trusted Anthropic reporter is added in the final reporting PR.'
+            echo "Here's some automatic feedback on the skills this pull request changes, based on Anthropic's [best practices for writing skills](${rubric}). These tips help AI agents find and use your skill well. Nothing here stops your pull request from merging, and a person should still review it."
+            echo
+            echo '🔧 marks something worth fixing, 💡 marks an optional improvement, and ✅ means a skill looks good.'
             echo
             echo '````text'
             cat review-output.txt
