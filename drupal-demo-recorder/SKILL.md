@@ -145,14 +145,15 @@ Transcode to a shareable H.264 mp4: `bash "$SKILL_DIR/scripts/process-video.sh" 
 Choose reviewed output paths: the video helpers overwrite existing output files. If you paced at record time, pass `1.0` (transcode only); use `1.5` only for the optional light
 slow (see *Pacing*). Never add a scale filter (you recorded at final resolution).
 
-**Animated GIF** (for docs, READMEs, and PR or merge request descriptions that show a flow
-with several steps, where a video won't play inline): `bash "$SKILL_DIR/scripts/make-gif.sh" <raw>.webm <out>.gif [width] [fps] [start]`
-(defaults 960 pixels wide, 8 frames a second). A still screen becomes one frame with a longer
-delay rather than repeated frames, so pauses cost almost nothing; a 15-second flow comes out
-around 1 MB. Pass `start` to skip a blank first second, and record a 2–3 second pause on the
-final screen, which the GIF keeps before it loops. Validate it like a video (pull frames and
-open them), and pull the last frame with ImageMagick (`magick <out>.gif -coalesce -delete 0--2 last.png`),
-since ffmpeg can't seek into a frame that's held.
+**Animated WebP** (for docs, READMEs, and PR, merge request or issue descriptions that show a
+flow with several steps, as an image that loops on its own): `bash "$SKILL_DIR/scripts/make-webp.sh" <raw>.webm <out>.webp [width] [fps] [start]`
+(defaults 960 pixels wide, 8 frames a second). It's lossy WebP in full color, about 40% of a
+GIF's size; a 10-second flow came out under 100 KB. It needs ffmpeg with `libwebp_anim` (as in
+DDEV's web container) or, in host mode, `img2webp` from libwebp. Pass `start` to skip a blank
+first second, and record a 2–3 second pause on the final screen, which the WebP keeps before it
+loops. Validate it like a video, pulling frames with ImageMagick (`magick <out>.webp -coalesce <dir>/frame-%03d.png`),
+and open the last one. Commit docs images to the repository rather than linking an upload.
+When viewers need to pause or scrub, upload the mp4 instead: GitHub and GitLab play it inline.
 
 ### Phase 5 — VALIDATE (mandatory — see below). Iterate until it passes.
 
