@@ -1,9 +1,9 @@
 # Public skill review policy summary
 
-Source: Lullabot AI Usage Policy, last reviewed January 2026, supplied by the
-maintainer on 2026-10-08. This is the approved public summary applied to skill
-submissions. It does not reproduce the raw policy or verify internal approval
-records, procurement documents, or service settings.
+Source: Lullabot AI Usage Policy, last reviewed January 2026. This is the
+approved public summary applied to skill submissions. It does not reproduce the
+raw policy or verify internal approval records, procurement documents, or
+service settings.
 
 Assess actual instructions and companion behavior against these boundaries:
 
