@@ -12,6 +12,13 @@ const SECTION_EXEMPTIONS = new Map([
   ['nano-banana-prompt', 'https://github.com/Lullabot/lullabot-skills/issues/79'],
 ]);
 
+// Each required section, its error rule, and an example sentence for a skill
+// with nothing to declare (bare placeholders like "None." are rejected).
+const REQUIRED_SECTIONS = [
+  ['Requirements', 'requirements-section', 'No external tools, packages, credentials, or services are required.'],
+  ['Safety and review', 'safety-section', 'A human must review the output before sharing or acting on it.'],
+];
+
 // Preserve line positions while removing fenced examples and HTML comments.
 function markdownLines(text) {
   let fence = null;
@@ -118,9 +125,9 @@ function checkSkill(skillName, root = ROOT) {
   const absolute = path.join(root, file);
   if (!fs.existsSync(absolute)) return { name: skillName, errors: [{ file, line: 1, rule: 'skill-file', message: 'Missing SKILL.md' }] };
   const { body, bodyLine } = splitFrontmatter(fs.readFileSync(absolute, 'utf8'));
-  for (const [title, rule] of SECTION_EXEMPTIONS.has(skillName) ? [] : [['Requirements', 'requirements-section'], ['Safety and review', 'safety-section']]) {
+  for (const [title, rule, example] of SECTION_EXEMPTIONS.has(skillName) ? [] : REQUIRED_SECTIONS) {
     const section = extractSection(body, title);
-    if (!section || !substantive(section.text)) errors.push({ file, line: section ? bodyLine + section.line - 1 : 1, rule, message: `Add a substantive second-level ${title} section outside code fences; comments and placeholders do not count.` });
+    if (!section || !substantive(section.text)) errors.push({ file, line: section ? bodyLine + section.line - 1 : 1, rule, message: `Add a "## ${title}" section outside code fences with at least one sentence of content. Comments and placeholders such as TODO, TBD, N/A, or None do not count; if there is nothing to declare, say so in a sentence, e.g. "${example}"` });
   }
   for (const relative of listTextFiles(path.join(root, skillName))) {
     const companion = `${skillName}/${relative}`;
