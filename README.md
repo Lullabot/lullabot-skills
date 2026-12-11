@@ -76,7 +76,7 @@ changelog:
 
 This repo is the source of truth for skill content. Edits made here flow downstream to the prompt library site automatically on push to `main`. Open PRs directly against this repo.
 
-Use Node.js 22.18 or later and the pinned development dependencies. Before opening
+Use Node.js 24 or later and the pinned development dependencies. Before opening
 a PR, run the same deterministic checks as CI:
 
 ```bash

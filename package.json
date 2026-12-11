@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Deterministic checks and advisory review for the public skill bundle",
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "test": "node --test scripts/tests/*.test.js",

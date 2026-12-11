@@ -80,7 +80,7 @@ When in doubt, ask whether the change affects what users can do with the skill o
 
 ## Validating changes locally before pushing
 
-Use Node.js 22.18 or later and the lockfile-pinned dependencies:
+Use Node.js 24 or later and the lockfile-pinned dependencies:
 
 ```bash
 npm ci
