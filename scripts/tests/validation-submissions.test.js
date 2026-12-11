@@ -67,6 +67,15 @@ test('quoted references need a rationale exemption scoped to one exact occurrenc
   assert.ok(checkPortability(exemption + '\nNo occurrence here.\n$CLAUDE_SKILL_DIR\n', 'example/reference.md').some((e) => e.rule === 'portability-exemption'));
 });
 
+test('portability errors name the exact token an exemption must quote', () => {
+  const line = 'SKILL_DIR="${CLAUDE_SKILL_DIR:-$(dirname "$0")}"';
+  assert.match(checkPortability(line, 'example/run.sh')[0].message, /Matched "\$\{CLAUDE_SKILL_DIR"\.$/);
+  const guessed = '# portability-exemption: {"rule":"claude-skill-dir","text":"${CLAUDE_SKILL_DIR}","reason":"Optional shortcut; other agents use the script location."}';
+  const unused = checkPortability(`${guessed}\n${line}`, 'example/run.sh').find((e) => e.rule === 'portability-exemption');
+  assert.match(unused.message, /matches claude-skill-dir as "\$\{CLAUDE_SKILL_DIR"\.$/);
+  assert.match(checkPortability(`${guessed}\nNo occurrence here.`, 'example/run.sh')[0].message, /has no claude-skill-dir match\.$/);
+});
+
 test('required disclosures do not turn semantic safety guesses into blocking errors', (t) => {
   const root = fixture(t, sections + '\nHuman-approved deletion is limited to the sandbox fixture. Tool eligibility needs human review.\n');
   assert.deepEqual(checkAll(root).errors, []);

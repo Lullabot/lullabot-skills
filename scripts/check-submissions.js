@@ -109,12 +109,18 @@ function checkPortability(text, file) {
           exemption.used = true;
           continue;
         }
-        errors.push({ file, line: index + 1, rule: rule.id, message: rule.message });
+        // Name the matched token: an exemption's text must equal it exactly.
+        errors.push({ file, line: index + 1, rule: rule.id, message: `${rule.message} Matched ${JSON.stringify(match[0])}.` });
       }
     }
   }
   for (const exemption of exemptions.values()) {
-    if (!exemption.used) errors.push({ file, line: exemption.annotationLine, rule: 'portability-exemption', message: 'Unused or ambiguous exemption: the exact text must identify one violation on the immediately following line.' });
+    if (exemption.used) continue;
+    // annotationLine is 1-based, so it is also the 0-based index of the next line.
+    const rule = PORTABILITY_RULES.find((candidate) => candidate.id === exemption.rule);
+    const found = [...(lines[exemption.annotationLine] ?? '').matchAll(new RegExp(rule.pattern.source, rule.pattern.flags))].map((match) => JSON.stringify(match[0]));
+    const hint = found.length ? ` That line matches ${exemption.rule} as ${found.join(', ')}.` : ` That line has no ${exemption.rule} match.`;
+    errors.push({ file, line: exemption.annotationLine, rule: 'portability-exemption', message: `Unused or ambiguous exemption: the exact text must identify one violation on the immediately following line.${hint}` });
   }
   return errors;
 }
