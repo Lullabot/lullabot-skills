@@ -145,6 +145,17 @@ Transcode to a shareable H.264 mp4: `bash "$SKILL_DIR/scripts/process-video.sh" 
 Choose reviewed output paths: the video helpers overwrite existing output files. If you paced at record time, pass `1.0` (transcode only); use `1.5` only for the optional light
 slow (see *Pacing*). Never add a scale filter (you recorded at final resolution).
 
+**Looping animation** (for docs, READMEs, and PR, merge request or issue descriptions that show
+a flow with several steps, as an image that loops on its own): `bash "$SKILL_DIR/scripts/make-animation.sh" <raw>.webm <out>.webp [width] [fps] [start]`
+(defaults 960 pixels wide, 8 frames a second). Prefer `.webp`: lossy WebP in full color, about
+40% of a GIF's size; a 10-second flow came out under 100 KB. It needs ffmpeg with `libwebp_anim`
+(as in DDEV's web container) or, in host mode, `img2webp` from libwebp. Use `.gif` where WebP
+isn't accepted, such as drupal.org's issue queue, whose uploads allow only jpg, jpeg, gif and
+png images. Pass `start` to skip a blank first second, and record a 2–3 second pause on the
+final screen, which the animation keeps before it loops. Validate it like a video, pulling frames with ImageMagick (`magick <out> -coalesce <dir>/frame-%03d.png`),
+and open the last one. Commit docs images to the repository rather than linking an upload.
+When viewers need to pause or scrub, upload the mp4 instead: GitHub and GitLab play it inline.
+
 ### Phase 5 — VALIDATE (mandatory — see below). Iterate until it passes.
 
 ## Validation loop — you MUST look at the actual output
