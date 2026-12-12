@@ -1,5 +1,5 @@
 <!-- source: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices -->
-<!-- last_synced: 2026-09-22 -->
+<!-- last_synced: 2026-12-11 -->
 
 # Skill authoring best practices (rubric)
 
@@ -103,8 +103,9 @@ refresh mode) and bump `last_synced`.
   vs. "See `analyze_form.py` for the algorithm" (read as reference). Prefer execution for
   deterministic operations.
 - **Declare dependencies.** Don't assume packages are installed; list required packages and
-  the install command. claude.ai can install from npm and PyPI at runtime; the Claude API
-  runtime has no network access and no runtime package installation.
+  the install command. claude.ai can install from npm and PyPI and pull from GitHub
+  repositories at runtime; the Claude API runtime has no network access and no runtime
+  package installation.
 - **Make validation output specific.** A validator that says "Field 'signature_date' not found. Available fields: customer_name, order_total, signature_date_signed" lets Claude fix the problem; "invalid input" doesn't.
 - **Prefer bundled utility scripts** for deterministic operations. They're more reliable than generated code, and only their output costs context.
 - Use **fully qualified MCP tool names** (`ServerName:tool_name`) to avoid "tool not found".
