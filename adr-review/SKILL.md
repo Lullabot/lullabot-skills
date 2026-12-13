@@ -249,3 +249,4 @@ Offer to help fix the **Partial** and **Deviates** findings, suggesting the smal
 - Follow the deviation's "To resolve" steps and the ADR's Decision. Ask before installing dependencies or running commands that change files, as in "Safety and review" above.
 - Show what changed, and tick the step's checkbox in the report.
 - Don't commit, push or close issues; leave that to the user.
+- If the user opens a PR or MR with the fixes, and a report issue lists the deviations, offer to add "Fixed in #<PR>, waiting to merge." under each deviation it fixes, and to tick their steps there once it merges.
