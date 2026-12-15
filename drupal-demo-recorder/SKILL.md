@@ -85,7 +85,7 @@ it isn't installed, run `npx -y @playwright/cli@<version> install --skills --glo
 read `--help`.
 
 Then decide within the approved demo scope:
-- **Which user/role** to record as. Establish login before starting video; keep the token out of narration/files. Log in with a one-time link: `LOGIN=$(ddev drush --uri=<site-url> uli --name=<user>)`, then `goto` it. The link is single-use — **regenerate it every recording run**.
+- **Which user/role** to record as. Establish login before starting video; keep the token out of narration/files. Log in with a one-time link: `LOGIN=$(ddev drush --uri=<site-url> uli --name=<user>)`, then `goto` it. The link is single-use — **regenerate it every recording run**. On a site without Drush, such as Drupal core's own checkout, use the site's own login command (`ddev drupal login`). A one-time link without `/login` at the end opens a confirmation form, so click its **Log in** button in the login `run-code`.
 - The overlay's path for `addInitScript`. In host mode, use `"$SKILL_DIR/assets/input-overlay.js"` (the script prints the full path). In container mode, `playwright-cli` runs **inside the container**, so resolve the overlay into the container mount. If the loaded skill is outside the project, copy only `"$SKILL_DIR/assets/input-overlay.js"` to a reviewed project path such as `.demo-recording/input-overlay.js` (check for existing files first). Verify the project mount with `ddev exec pwd` and `ddev exec test -f /var/www/html/.demo-recording/input-overlay.js`; then use `/var/www/html/.demo-recording/input-overlay.js` for `addInitScript`. A host absolute skill path is not automatically available inside DDEV.
 
 ## Non-negotiable quality requirements
