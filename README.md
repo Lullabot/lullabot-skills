@@ -96,7 +96,7 @@ to one release. This is what lives where:
 
 ### Setting up Strikethroo
 
-1. Install Node.js 22 or later.
+1. Install Node.js 24 or later.
 2. Install [APM](https://github.com/microsoft/apm). If you'd rather not install
    it, prefix the command in the next step with
    `uvx --from apm-cli` (this needs [uv](https://docs.astral.sh/uv/)), so it
