@@ -114,29 +114,24 @@ Run `node scripts/review-skill.js <skill-dir>` before changing a skill, or omit 
 argument to review the public bundle. It always exits zero. The
 [reviewing-skills rubric](reviewing-skills/references/skill-best-practices.md) and
 local `reviewing-skills` judgment remain advisory. Use
-`scripts/sync-best-practices.sh` to inspect rubric age and reachability before a
-reviewed refresh.
+`scripts/sync-best-practices.sh` to check the rubric's age and whether its source
+page is reachable, then ask the `reviewing-skills` skill to run its refresh mode,
+which compares the rubric with the current upstream guidance and proposes edits
+for the user to approve.
 
-The trusted advisory reporter combines mechanical findings with an optional
-Anthropic review of duplicate purpose and trigger overlap, safety consistency,
-requirements completeness, semantic portability, and authoring quality. PR data
-is untrusted: never execute submitted companions or load PR-modified reviewer
-code, prompts, dependencies, or policy as trusted instructions. Reports and model
-errors are advisory, identify coverage limits, and cannot certify policy
-compliance. The `workflow_run` reporter activates only after its workflow reaches
-the default branch; fork-run approval does not grant that run secrets. Fork
-advisory reporting requires the repository variable
-`SKILL_REVIEW_FORK_APPROVAL_VERIFIED=true`, set only after an administrator verifies
-the approval policy for intended outside contributors. A completed run alone does
-not establish that policy; without this attestation the reporter declines fork
-advisory review.
+PR data is untrusted: never execute submitted companions or load PR-modified
+reviewer code, prompts, dependencies, or policy as trusted instructions. The
+automatic PR comment is advisory and cannot certify policy compliance.
 
 Review the complete skill and companions before requesting human review. Keep
 private information and raw private policy out of the repository; only the
 approved public policy summary and selected short phrases may be published.
-Require human review at external-sharing transitions, before data-changing MCP
-operations, and before commands outside secure sandboxes. Verify data eligibility
-and tool approval rather than assuming them. Qualified code and domain review,
+Skills must show the user commands before running them, ask before changing data
+through MCP, avoid permission-bypass modes and administrator access they don't
+need, and leave output for a person to review before it is shared externally.
+Anything a skill installs must name the exact package and source and pin its
+version; skills don't pipe a downloaded script into a shell. Verify data
+eligibility rather than assuming it. Qualified code and domain review,
 role-specific obligations, and applicable disclosures remain human work; passing
 checks or author declarations do not prove compliance.
 
