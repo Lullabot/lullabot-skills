@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Install only trusted lockfile dependencies
         run: npm ci --ignore-scripts
       - name: Validate provenance and publish combined advisory feedback
