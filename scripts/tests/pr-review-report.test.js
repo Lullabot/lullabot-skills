@@ -11,7 +11,7 @@ function fixture({ fork = false, empty = false } = {}) {
   const pr = { id: 11, number: 7, state: 'open', changed_files: 1, head: { sha: HEAD, ref: 'feature', repo: structuredClone(headRepo) }, base: { sha: BASE, repo: localRepo } };
   const association = { id: pr.id, number: pr.number, head: { sha: HEAD, repo: { id: headRepo.id } }, base: { sha: BASE, repo: { id: repo.id } } };
   const run = { id: 100, run_attempt: 1, workflow_id: 20, name: SOURCE.name, path: SOURCE.path, event: 'pull_request', status: 'completed', conclusion: 'success', head_sha: HEAD, repository: repo, head_repository: structuredClone(headRepo), pull_requests: empty ? [] : [association] };
-  const state = { repo, pr, run, association, latest: [run], comments: [], calls: [], blobText: text, treeMode: '100644', associated: null };
+  const state = { repo, pr, run, association, latest: [run], comments: [], calls: [], blobText: text, treeMode: '100644', associated: null, files: [{ filename: 'draft/SKILL.md', status: 'added' }] };
   const api = { async request(method, url, body) {
     state.calls.push({ method, url, body });
     if (method === 'GET' && url === '/repos/example/skills') return state.repo;
@@ -20,7 +20,7 @@ function fixture({ fork = false, empty = false } = {}) {
     if (method === 'GET' && url.startsWith('/repos/example/skills/actions/workflows/20/runs?')) return structuredClone({ workflow_runs: state.latest, total_count: state.latest.length });
     if (method === 'GET' && url.startsWith(`/repos/example/skills/commits/${HEAD}/pulls?`)) return structuredClone(state.associated || [state.pr]);
     if (method === 'GET' && url === '/repos/example/skills/pulls/7') return structuredClone(state.pr);
-    if (method === 'GET' && url.startsWith('/repos/example/skills/pulls/7/files?')) return [{ filename: 'draft/SKILL.md', status: 'added' }];
+    if (method === 'GET' && url.startsWith('/repos/example/skills/pulls/7/files?')) return structuredClone(state.files);
     if (method === 'GET' && url === `/repos/${headRepo.full_name}/git/commits/${HEAD}`) return { sha: HEAD, tree: { sha: 'c'.repeat(40) } };
     if (method === 'GET' && url.startsWith(`/repos/${headRepo.full_name}/git/trees/`)) return { sha: 'c'.repeat(40), truncated: false, tree: [{ path: 'draft/SKILL.md', type: 'blob', mode: state.treeMode, sha: 'd'.repeat(40), size: Buffer.byteLength(state.blobText) }] };
     if (method === 'GET' && url.startsWith(`/repos/${headRepo.full_name}/git/blobs/`)) return { sha: 'd'.repeat(40), encoding: 'base64', content: Buffer.from(state.blobText).toString('base64'), size: Buffer.byteLength(state.blobText) };
@@ -43,16 +43,19 @@ test('trusted canonical run, exact commits, nested repo IDs and missing model ke
   const body = writes(f)[0].body.body;
   assert.ok(body.startsWith(MARKER));
   assert.ok(body.includes(HEAD) && body.includes(BASE));
-  assert.match(body, /Mechanical.*advisory/);
-  assert.match(body, /credential unavailable/i);
-  assert.match(body, /claude-sonnet-5-5/);
+  assert.match(body, /## Skill best-practice review \(advisory\)/);
+  assert.ok(body.includes('[best practices for writing skills](https://github.com/example/skills/blob/main/reviewing-skills/references/skill-best-practices.md)'));
+  assert.match(body, /🔧 marks something worth fixing, 💡 marks an optional improvement, and ✅ means a skill looks good\./);
+  assert.match(body, /````text\n[^`]*Checked 1 skill: [^`]*Nothing here blocks merging\.\n````/);
+  assert.match(body, /model review was skipped.*credential unavailable/i);
+  assert.ok(!body.includes('Reviewed head') && !body.includes('Status: skipped'));
 });
 
 test('a real fork with empty workflow pull_requests recovers only its exact-head associated PR', async () => {
   const f = fixture({ fork: true, empty: true });
   assert.equal((await runReport(options(f))).status, 'posted');
   assert.ok(f.state.calls.some((call) => call.url.includes(`/commits/${HEAD}/pulls`)));
-  assert.match(writes(f)[0].body.body, /commit-associated/);
+  assert.match(writes(f)[0].body.body, /Checked 1 skill/);
 });
 
 test('fork admin attestation absent fails closed even for completed successful runs', async () => {
@@ -144,7 +147,8 @@ test('all five model areas combine with trusted mechanical output without echoin
   const body = writes(f)[0].body.body;
   for (const category of CATEGORIES) assert.ok(body.includes(category));
   assert.ok(!body.includes('execute a private command'));
-  assert.match(body, /Mechanical/);
+  assert.match(body, /Checked 1 skill/);
+  assert.match(body, /Status: completed/);
 });
 
 test('snapshot symlinks and oversized bodies are data omissions, not executed or silently clean', async () => {
@@ -152,7 +156,8 @@ test('snapshot symlinks and oversized bodies are data omissions, not executed or
     const f = fixture(); mutate(f);
     assert.equal((await runReport(options(f))).status, 'posted');
     assert.ok(!f.state.calls.some((call) => call.url.includes('/git/blobs/')));
-    assert.match(writes(f)[0].body.body, /omission|unavailable/i);
+    assert.match(writes(f)[0].body.body, /Couldn't check draft: its SKILL\.md is too large, a symlink, or not plain text\./);
+    assert.match(writes(f)[0].body.body, /Some files weren't checked \(1 too large/);
   }
 });
 
@@ -178,6 +183,33 @@ test('a newer bot-owned sticky report cannot be overwritten and legacy bot comme
   f.state.comments[0].body = MARKER + '\n<!-- skill-review-meta: ' + JSON.stringify({ headSha: HEAD, runId: 101, runAttempt: 1 }) + ' -->';
   assert.equal((await runReport(options(f))).status, 'skipped');
   assert.equal(writes(f).length, 0);
+});
+
+test('a pull request without skill changes posts nothing new and skips the model review', async () => {
+  const f = fixture(); f.state.files = [{ filename: 'README.md', status: 'modified' }, { filename: 'scripts/helper.js', status: 'added' }]; f.state.pr.changed_files = 2;
+  let modelCalls = 0;
+  const result = await runReport({ ...options(f), review: async () => { modelCalls++; throw new Error('must not run'); } });
+  assert.equal(result.status, 'none');
+  assert.equal(writes(f).length, 0); assert.equal(modelCalls, 0);
+  assert.ok(!f.state.calls.some((call) => call.url.includes('/git/')));
+});
+
+test('an earlier comment is replaced with the no-skills note once skill changes leave the pull request', async () => {
+  const f = fixture(); f.state.files = [{ filename: 'README.md', status: 'modified' }];
+  f.state.comments.push({ id: 800, user: { type: 'Bot', login: 'github-actions[bot]' }, body: MARKER + '\n<!-- skill-review-meta: ' + JSON.stringify({ headSha: 'e'.repeat(40), runId: 99, runAttempt: 1 }) + ' -->\nold findings' });
+  assert.equal((await runReport(options(f))).status, 'updated');
+  assert.equal(writes(f).length, 1); assert.equal(writes(f)[0].method, 'PATCH');
+  const body = f.state.comments[0].body;
+  assert.ok(body.startsWith(MARKER) && body.includes(`"headSha":"${HEAD}"`) && !body.includes('old findings'));
+  assert.match(body, /☕ This pull request doesn't change any skills right now, so there's nothing to check\.$/);
+});
+
+test('submitted backticks cannot close the report code block early', async () => {
+  const f = fixture(); f.state.blobText = f.state.blobText.replace('name: draft', 'name: a`````b');
+  assert.equal((await runReport(options(f))).status, 'posted');
+  const body = writes(f)[0].body.body;
+  assert.ok(body.includes('name "a`````b"'));
+  assert.match(body, /\n``````text\n[\s\S]*\n``````\n/);
 });
 
 test('GitHub transport bounds request count, byte size, and failed status without leaking response contents', async () => {

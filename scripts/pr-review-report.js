@@ -5,11 +5,14 @@ const os = require('node:os');
 const path = require('node:path');
 const { SKIP_DIRS } = require('./validate-skills.js');
 const { TEXT_EXTENSIONS } = require('./check-submissions.js');
-const { reviewSkill } = require('./review-skill.js');
+const { reviewSkill, checkRubricStaleness, formatResults } = require('./review-skill.js');
 const { runReview, renderReview, DEFAULT_MODEL, LIMITS } = require('./llm-review.js');
 
 const SOURCE = Object.freeze({ name: 'Skill validation', path: '.github/workflows/skill-validation.yml' });
 const MARKER = '<!-- skill-review-comment -->';
+const RUBRIC_PATH = 'reviewing-skills/references/skill-best-practices.md';
+const NO_SKILLS = "☕ This pull request doesn't change any skills right now, so there's nothing to check.";
+const MECHANICAL_UNAVAILABLE = "The automatic checks couldn't run this time, so this comment can't say whether your skills look good.";
 const REPORT_LIMITS = Object.freeze({ requests: 128, timeoutMs: 12_000, overallMs: 180_000, responseBytes: 1_500_000, totalResponseBytes: 10_000_000, pages: 3, changes: 300, treeEntries: 10_000, files: 100, snapshotBytes: 1_500_000, commentBytes: 55_000 });
 const sha = (value) => typeof value === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value);
 const id = (value) => Number.isSafeInteger(value) && value > 0;
@@ -138,12 +141,14 @@ async function collectSnapshot(api, context) {
     requireCondition(validPath(item.filename) && statuses[item.status] && (item.status !== 'renamed' || validPath(item.previous_filename)), 'Changed file metadata invalid.');
     return { path: item.filename, status: statuses[item.status], ...(item.status === 'renamed' ? { previousPath: item.previous_filename } : {}) };
   }), files: [], omissions: [] };
+  const changed = new Set(snapshot.changes.filter((item) => publicPath(item.path)).map((item) => item.path.split('/')[0]));
+  // Nothing to review: skip fetching the tree and every skill definition.
+  if (!changed.size) { await assertFresh(api, context); return snapshot; }
   const source = `/repos/${context.pr.head.repo.full_name}`;
   const commit = await api.request('GET', `${source}/git/commits/${context.headSha}`);
   requireCondition(commit.sha === context.headSha && sha(commit.tree?.sha), 'Exact head commit tree unavailable.');
   const tree = await api.request('GET', `${source}/git/trees/${commit.tree.sha}?recursive=1`);
   requireCondition(tree.sha === commit.tree.sha && tree.truncated === false && Array.isArray(tree.tree) && tree.tree.length <= REPORT_LIMITS.treeEntries, 'Head tree coverage unavailable or truncated.');
-  const changed = new Set(snapshot.changes.filter((item) => publicPath(item.path)).map((item) => item.path.split('/')[0]));
   const definitions = tree.tree.filter((item) => publicPath(item.path) && item.path.split('/').length === 2 && item.path.endsWith('/SKILL.md'));
   const companions = tree.tree.filter((item) => publicPath(item.path) && changed.has(item.path.split('/')[0]) && !definitions.includes(item) && item.type !== 'tree');
   const wanted = [...definitions.sort((a, b) => Number(changed.has(b.path.split('/')[0])) - Number(changed.has(a.path.split('/')[0])) || a.path.localeCompare(b.path)), ...companions.sort((a, b) => a.path.localeCompare(b.path))];
@@ -165,9 +170,20 @@ async function collectSnapshot(api, context) {
   await assertFresh(api, context);
   return snapshot;
 }
-function display(value) {
-  return String(value).replace(/https?:\/\/\S+/gi, '[link omitted]').replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[email omitted]').replace(/\b(?:sk-|gh[opsu]_|github_pat_)[A-Za-z0-9_-]{12,}\b/g, '[credential omitted]').replace(/\b(?:password|secret|token|api[_ -]?key)\s*[:=]\s*[^\s,;]+/gi, '[private value omitted]').replace(/@/g, '[at]').replace(/[\r\n]+/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\`*_{}\[\]()#!|]/g, '\\$&');
+/** Hide links, emails, and secrets in submitted text before it reaches a comment. */
+function redact(value) {
+  return String(value).replace(/https?:\/\/\S+/gi, '[link omitted]').replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[email omitted]').replace(/\b(?:sk-|gh[opsu]_|github_pat_)[A-Za-z0-9_-]{12,}\b/g, '[credential omitted]').replace(/\b(?:password|secret|token|api[_ -]?key)\s*[:=]\s*[^\s,;]+/gi, '[private value omitted]').replace(/@/g, '[at]').replace(/[\r\n]+/g, ' ');
 }
+/** Redacted text that is also safe as Markdown outside a code block. */
+function display(value) {
+  return redact(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\`*_{}\[\]()#!|]/g, '\\$&');
+}
+/** A text code block whose fence is longer than any backtick run inside it. */
+function codeBlock(text) {
+  const fence = '`'.repeat(Math.max(3, ...(text.match(/`+/g) || []).map((run) => run.length)) + 1);
+  return [`${fence}text`, text, fence].join('\n');
+}
+/** Same report as `node scripts/review-skill.js`; skills: false means nothing to check. */
 function mechanicalReview(snapshot) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-review-data-'));
   try {
@@ -178,27 +194,41 @@ function mechanicalReview(snapshot) {
       fs.writeFileSync(target, file.text);
     }
     const changed = [...new Set(snapshot.changes.filter((item) => publicPath(item.path)).map((item) => item.path.split('/')[0]))].sort();
-    const lines = ['### Mechanical authoring review — advisory', '', 'Trusted deterministic authoring checks on supplied data; these do not replace blocking CI or human review.'];
-    if (!changed.length) lines.push('', 'No public skill changes to assess.');
-    for (const name of changed) {
-      if (!snapshot.files.some((file) => file.path === `${name}/SKILL.md`)) { lines.push('', `- ${display(name)}: definition unavailable or deleted; no mechanical clean result is claimed.`); continue; }
-      const result = reviewSkill(name, root);
-      if (!result.findings.length) lines.push('', `- ${display(name)}: no mechanical authoring findings in supplied files.`);
-      else for (const finding of result.findings.slice(0, 30)) lines.push('', `- ${display(name)} · ${display(finding.severity)}: ${display(finding.msg)}`);
-    }
-    if (snapshot.omissions.length) lines.push('', `Mechanical coverage is incomplete: ${snapshot.omissions.length} supplied-data omissions. Missing-reference checks can reflect omitted companions.`);
-    return lines.join('\n');
+    const supplied = (name) => snapshot.files.some((file) => file.path === `${name}/SKILL.md`);
+    const omissions = snapshot.omissions.filter((item) => changed.includes(item.path.split('/')[0]));
+    const reviewed = changed.filter(supplied);
+    // A folder with no SKILL.md at the head (a deleted skill, or not a skill)
+    // has nothing to check. One whose SKILL.md was too big to fetch does.
+    const unchecked = changed.filter((name) => !supplied(name) && omissions.some((item) => item.path === `${name}/SKILL.md`));
+    if (!reviewed.length && !unchecked.length) return { skills: false, text: '' };
+    const results = reviewed.map((name) => ({ name: redact(name), findings: reviewSkill(name, root).findings.slice(0, 30).map((finding) => ({ severity: finding.severity, msg: redact(finding.msg) })) }));
+    const parts = [];
+    if (results.length) parts.push(codeBlock(formatResults(results, checkRubricStaleness()).trimStart()));
+    for (const name of unchecked) parts.push(`Couldn't check ${display(name)}: its SKILL.md is too large, a symlink, or not plain text.`);
+    if (omissions.length) parts.push(`Some files weren't checked (${omissions.length} too large, symlinks, or not plain text), so a finding about a missing file may be a false alarm.`);
+    return { skills: true, text: parts.join('\n\n') };
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 }
-function renderCombined(context, mechanical, report) {
+/** Hidden marker and metadata: the sticky-comment owner and staleness checks read them. */
+function heading(context) {
   const metadata = { headSha: context.headSha, baseSha: context.baseSha, runId: context.run.id, runAttempt: context.run.run_attempt };
+  return [MARKER, `<!-- skill-review-meta: ${JSON.stringify(metadata)} -->`, '## Skill best-practice review (advisory)', ''];
+}
+function renderNoSkills(context) { return [...heading(context), NO_SKILLS].join('\n'); }
+function renderModel(report) {
+  // A skipped review gets one line; its full status block adds nothing for the reader.
+  if (report?.status === 'skipped') return `The automated model review was skipped, so this comment only covers the checks above. Reason: ${display(report.reason || 'not given.')}`;
+  return renderReview(report);
+}
+function renderCombined(context, mechanical, report) {
   let modelSection;
-  try { modelSection = renderReview(report); }
+  try { modelSection = renderModel(report); }
   catch { modelSection = renderReview(unavailableReport(context, report?.model, 'Advisory model rendering unavailable; no completed model review is claimed.')); }
-  const body = [MARKER, `<!-- skill-review-meta: ${JSON.stringify(metadata)} -->`, '## Automated skill review (advisory)', '',
-    `Reviewed head: \`${context.headSha}\`. Base: \`${context.baseSha}\`. Validation run: ${context.run.id}, attempt ${context.run.run_attempt}, conclusion ${context.run.conclusion}.`,
-    context.recovered ? 'Source PR association recovered from the exact-head commit-associated PR API; base captured from the current PR and rechecked before publishing.' : 'Source PR association and base/head commits verified against the canonical workflow run and current PR.',
-    'This comment is automated feedback for the submitter. Findings, omissions, and service failures never change blocking checks; human self-review and qualified approval remain required.', '', mechanical, '', modelSection].join('\n');
+  const rubric = `https://github.com/${context.repository.full_name}/blob/main/${RUBRIC_PATH}`;
+  const body = [...heading(context),
+    `Here's some automatic feedback on the skills this pull request changes, based on Anthropic's [best practices for writing skills](${rubric}). These tips help AI agents find and use your skill well. Nothing here stops your pull request from merging, and a person should still review it.`, '',
+    '🔧 marks something worth fixing, 💡 marks an optional improvement, and ✅ means a skill looks good.', '',
+    mechanical, '', modelSection].join('\n');
   requireCondition(Buffer.byteLength(body) <= REPORT_LIMITS.commentBytes, 'Advisory comment size limit exceeded; no truncated clean review published.');
   return body;
 }
@@ -206,7 +236,7 @@ function unavailableReport(context, model, reason) {
   return { status: 'failed', headSha: context.headSha, baseSha: context.baseSha, model: model || DEFAULT_MODEL, requests: 0, findings: [], coverage: {}, reason };
 }
 function botOwns(comment) { return comment.user?.type === 'Bot' && comment.user.login === 'github-actions[bot]' && typeof comment.body === 'string' && comment.body.startsWith(MARKER); }
-async function publish(api, context, body) {
+async function publish(api, context, body, { create = true } = {}) {
   await assertFresh(api, context);
   const comments = await list(api, `${context.prefix}/issues/${context.pr.number}/comments`);
   const existing = comments.filter(botOwns).sort((a, b) => b.id - a.id)[0];
@@ -217,7 +247,7 @@ async function publish(api, context, body) {
       requireCondition(!(metadata.headSha === context.headSha && (metadata.runId > context.run.id || metadata.runId === context.run.id && metadata.runAttempt > context.run.run_attempt)), 'A newer sticky report already owns this commit.');
     }
     requireCondition(id(existing.id), 'Sticky comment identity invalid.');
-  }
+  } else if (!create) return 'none';
   // The workflow serializes every reporter in the repository. This final live
   // check prevents queued old reports from overwriting current results; GitHub
   // does not offer an atomic PR-head-and-comment conditional write.
@@ -236,14 +266,20 @@ async function runReport(options) {
       snapshot = await collectSnapshot(options.api, context);
       mechanical = mechanicalReview(snapshot);
     } catch {
-      mechanical = '### Mechanical authoring review — advisory\n\nUnavailable: bounded immutable snapshot collection or review failed. No clean mechanical result is claimed.';
+      mechanical = { skills: true, text: MECHANICAL_UNAVAILABLE };
       report = unavailableReport(context, options.reviewOptions?.model, 'Snapshot or mechanical review unavailable; no completed model review is claimed.');
+    }
+    if (!mechanical.skills) {
+      // Like main's old comment: skip the model review and only refresh an earlier comment.
+      const status = await publish(options.api, context, renderNoSkills(context), { create: false });
+      if (status === 'none') return { status, reason: 'No skills changed and no earlier comment; nothing posted.' };
+      return { status, headSha: context.headSha, baseSha: context.baseSha };
     }
     if (!report) {
       try { report = await (options.review || runReview)(snapshot, options.reviewOptions || {}); }
       catch { report = unavailableReport(context, options.reviewOptions?.model, 'Advisory model service unavailable; no completed model review is claimed.'); }
     }
-    const body = renderCombined(context, mechanical, report);
+    const body = renderCombined(context, mechanical.text, report);
     return { status: await publish(options.api, context, body), headSha: context.headSha, baseSha: context.baseSha };
   } catch (error) {
     // Reasons are our fixed validation messages; never provider response data.
