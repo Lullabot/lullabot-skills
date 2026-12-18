@@ -11,21 +11,17 @@ Assess actual instructions and companion behavior against these boundaries:
   messages, filing tickets, publishing deliverables, or requesting another
   person's code review. Discussing raw AI output as the purpose is the stated
   self-review exception. AI checks do not replace human review or understanding.
-- Humans must read and understand unreviewed commands and code before execution
-  outside secure sandboxes. A container name alone does not establish isolation.
-  Always review MCP operations that change data. Bound changes and deletions;
-  use the least necessary permissions, with administrator access justified only
-  when required and sandboxed.
+- Flag instructions that run commands or code without showing them to the user
+  first, skip confirmations, use permission-bypass modes, request administrator
+  access without a stated need, or change data through MCP without asking.
 - Public information may go to any AI tool, subject to other obligations.
   Personal information needs purpose-approved tools integrated where it is
   stored; confidential information needs specifically approved tools. Non-public
   information requires tools that neither retain it nor train on it. Sensitive
   non-public data must not enter public AI models. Actual classification,
   destination eligibility, integration, and retention settings need human evidence.
-- New tools need Security Team review; stipend-funded tools follow reporting
-  requirements. Training on Lullabot data needs prior explicit approval. Verify
-  upstream dependency identity before installation. A declared tool is not proof
-  that it has approval.
+- Flag instructions that install packages without naming the exact package and
+  source, use unpinned versions, or pipe a downloaded script into a shell.
 - Authors own the result and understand submitted code. Non-expert workflows
   require domain-expert evaluation. Prefer deterministic methods when they meet
   the same need; calculations should use deterministic code.
