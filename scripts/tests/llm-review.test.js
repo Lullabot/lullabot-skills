@@ -65,6 +65,21 @@ test('the trusted system rubric assesses all five areas; injected submission tex
   assert.ok(sent.messages[0].content.includes('touch /tmp/unsafe'));
   for (const category of CATEGORIES) assert.ok(sent.system.includes(category));
   assert.equal(sent.output_config.format.type, 'json_schema');
+  assert.equal(sent.output_config.effort, 'high');
+  assert.deepEqual(sent.betas, ['server-side-fallback-2026-07-01']);
+  assert.equal(sent.fallbacks, 'default');
+});
+
+test('reports record token usage and the model that answered, including refusals', async () => {
+  const usage = { input_tokens: 1200, output_tokens: 3400, cache_read_input_tokens: 0 };
+  const served = await runReview(snapshot(), { apiKey: 'mock-only', request: async () => ({ ...response(), model: 'claude-sonnet-5', usage }) });
+  assert.equal(served.status, 'completed');
+  assert.equal(served.model, 'claude-sonnet-5');
+  assert.deepEqual(served.usage, { input_tokens: 1200, output_tokens: 3400 });
+  const refused = await runReview(snapshot(), { apiKey: 'mock-only', request: async () => ({ ...response(cleanOutput(), 'refusal'), model: 'bad model!', usage }) });
+  assert.equal(refused.status, 'failed');
+  assert.equal(refused.model, 'claude-sonnet-5-5');
+  assert.deepEqual(refused.usage, { input_tokens: 1200, output_tokens: 3400 });
 });
 
 function finding(category = 'requirements-completeness') {

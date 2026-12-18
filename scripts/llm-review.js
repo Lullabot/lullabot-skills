@@ -7,7 +7,7 @@ const { TEXT_EXTENSIONS } = require('./check-submissions.js');
 
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const CATEGORIES = ['duplicate-overlap', 'safety-consistency', 'requirements-completeness', 'semantic-portability', 'authoring-quality'];
-const LIMITS = Object.freeze({ snapshotBytes: 2_000_000, contextBytes: 180_000, fileBytes: 32_000, files: 100, catalog: 100, candidates: 6, descriptionChars: 1024, outputTokens: 4096, requests: 2, timeoutMs: 45_000, overallMs: 90_000, findings: 12 });
+const LIMITS = Object.freeze({ snapshotBytes: 2_000_000, contextBytes: 180_000, fileBytes: 32_000, files: 100, catalog: 100, candidates: 6, descriptionChars: 1024, outputTokens: 16_000, requests: 2, timeoutMs: 45_000, overallMs: 90_000, findings: 12 });
 
 /** @typedef {{path:string,text:string,role:'changed'|'comparison'}} ReviewFile */
 /** @typedef {{baseSha:string,headSha:string,changes:Array<{status:string,path:string,previousPath?:string}>,files:Array<{path:string,text:string}>,omissions?:Array<{path:string,reason:string}>}} Snapshot */
@@ -218,14 +218,18 @@ async function runReview(snapshot, options = {}) {
     const system = trustedInstructions();
     const content = JSON.stringify(material);
     if (bytes(system) + bytes(content) > LIMITS.contextBytes) return { ...report, reason: 'Bounded model context unavailable; review material exceeds its limit.' };
-    const payload = { model, max_tokens: LIMITS.outputTokens, system, messages: [{ role: 'user', content }], output_config: { format: { type: 'json_schema', schema: FINDING_SCHEMA } } };
+    const payload = { model, max_tokens: LIMITS.outputTokens, system, messages: [{ role: 'user', content }], output_config: { effort: 'high', format: { type: 'json_schema', schema: FINDING_SCHEMA } } };
+    // Re-run cyber and frontier_llm declines on Claude Sonnet 5 within the same call.
+    Object.assign(payload, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
     let request = options.request;
     if (!request) {
       const { Anthropic } = require('@anthropic-ai/sdk');
       const client = new Anthropic({ apiKey, maxRetries: 0, timeout: LIMITS.timeoutMs });
-      request = (body, requestOptions) => client.messages.create(body, requestOptions);
+      request = (body, requestOptions) => client.beta.messages.create(body, requestOptions);
     }
     const result = await boundedRequest(request, payload, report, options);
+    if (result?.usage) report.usage = { input_tokens: result.usage.input_tokens, output_tokens: result.usage.output_tokens };
+    if (typeof result?.model === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(result.model)) report.model = result.model;
     if (result?.stop_reason !== 'end_turn') return { ...report, reason: result?.stop_reason === 'refusal' ? 'Model refused the review; no validated findings available.' : 'Model response was interrupted or incomplete; no validated findings available.' };
     const texts = result.content.filter((block) => block.type === 'text').map((block) => block.text);
     if (texts.length !== 1 || bytes(texts[0]) > 40_000) throw new Error('Invalid structured review.');
