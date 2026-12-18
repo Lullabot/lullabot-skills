@@ -147,16 +147,16 @@ of this public repository, including assets and hidden metadata.
 - Humans review AI-assisted work before handing it to another human or sharing it
   externally. Automatic advisory comments below are approved feedback for the
   submitter; they do not replace author self-review or human approval.
-- Humans review commands and code before execution outside a secure sandbox, and
-  review MCP operations that change data before those operations run. A sandbox
-  exception does not waive data protection or later review transitions.
+- Skills don't run commands or code without showing them to the user first, skip
+  confirmations, use permission-bypass modes, request administrator access without
+  a stated need, or change data through MCP without asking.
 - Classify input data and verify that the destination and tool are eligible for
   that data. Use approved tooling where required; stop when eligibility or needed
   approval is unknown. Personal data requires specifically approved tools integrated
   with the system holding it; confidential data requires approved tools, and
-  non-public data requires verified retention and training restrictions. Merely
-  listing a tool here does not approve its use. New tools need Security Team review;
-  training on company data needs explicit prior approval.
+  non-public data requires verified retention and training restrictions.
+- Skills name the exact package and source for anything they install, pin
+  versions, and don't pipe a downloaded script into a shell.
 - Qualified reviewers assess code, and domain experts evaluate workflows built by
   non-experts. Identify approval evidence and outstanding exceptions. Apply the
   relevant editorial, brand, accessibility, originality, and AI disclosure rules;
