@@ -200,9 +200,19 @@ async function boundedRequest(request, payload, report, options) {
 }
 
 /**
+ * Workload Identity Federation: the SDK swaps the CI identity token in these
+ * variables for a short-lived Anthropic token, so CI needs no stored API key.
+ */
+function federationConfigured(env = process.env) {
+  const set = (name) => Boolean(env[name]?.trim());
+  return set('ANTHROPIC_FEDERATION_RULE_ID') && set('ANTHROPIC_ORGANIZATION_ID') && (set('ANTHROPIC_IDENTITY_TOKEN_FILE') || set('ANTHROPIC_IDENTITY_TOKEN'));
+}
+
+/**
  * Run at most one review plus one transient-error retry. Inject request for mocks.
  * @param {Snapshot} snapshot
  * @param {{apiKey?:string,model?:string,request?:Function,timeoutMs?:number,overallMs?:number}} options
+ *   An explicit apiKey (even '') turns off the federation fallback.
  */
 async function runReview(snapshot, options = {}) {
   const model = options.model || process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
@@ -213,7 +223,8 @@ async function runReview(snapshot, options = {}) {
     material = buildReviewMaterial(snapshot);
     report.coverage = material.coverage;
     const apiKey = options.apiKey !== undefined ? options.apiKey : process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) return { ...report, status: 'skipped', reason: 'Anthropic API credential unavailable; no model review performed.' };
+    const federated = !apiKey && options.apiKey === undefined && federationConfigured();
+    if (!apiKey && !federated) return { ...report, status: 'skipped', reason: 'Anthropic API credential unavailable; no model review performed.' };
     if (!material.changedSkills.length) return { ...report, status: 'skipped', reason: 'No changed public skills available for model review.' };
     const system = trustedInstructions();
     const content = JSON.stringify(material);
@@ -224,7 +235,8 @@ async function runReview(snapshot, options = {}) {
     let request = options.request;
     if (!request) {
       const { Anthropic } = require('@anthropic-ai/sdk');
-      const client = new Anthropic({ apiKey, maxRetries: 0, timeout: LIMITS.timeoutMs });
+      // Without an apiKey the SDK reads the federation variables itself.
+      const client = new Anthropic({ ...(apiKey ? { apiKey } : {}), maxRetries: 0, timeout: LIMITS.timeoutMs });
       request = (body, requestOptions) => client.beta.messages.create(body, requestOptions);
     }
     const result = await boundedRequest(request, payload, report, options);

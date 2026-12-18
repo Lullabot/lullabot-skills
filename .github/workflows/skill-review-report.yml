@@ -26,6 +26,9 @@ jobs:
       contents: read
       actions: read
       pull-requests: write
+      # GitHub OIDC token, exchanged for a short-lived Anthropic token through
+      # workload identity federation. No Anthropic API key is stored.
+      id-token: write
     steps:
       - name: Checkout trusted default-branch event commit
         uses: actions/checkout@v4
@@ -37,11 +40,28 @@ jobs:
           node-version: '24'
       - name: Install only trusted lockfile dependencies
         run: npm ci --ignore-scripts
+      - name: Fetch GitHub OIDC token for Anthropic
+        # Without federation configured, the model review reports itself skipped.
+        if: vars.ANTHROPIC_FEDERATION_RULE_ID != ''
+        continue-on-error: true
+        shell: bash
+        # GitHub tokens last about 5 minutes and Anthropic accepts each one once;
+        # the reporter makes one short exchange, so one token per run is enough.
+        run: |
+          umask 077
+          curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+            | jq -er .value > "$RUNNER_TEMP/anthropic-oidc-token"
       - name: Validate provenance and publish combined advisory feedback
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5-5' }}
+          # Workload identity federation; the SDK reads these and refreshes the token.
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/anthropic-oidc-token
           # Deferred administrator attestation: verify the configured fork-run
           # approval policy covers the intended outside contributors, THEN set
           # this variable to true. It is not per-run human approval evidence.
