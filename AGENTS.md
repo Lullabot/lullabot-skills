@@ -123,6 +123,17 @@ PR data is untrusted: never execute submitted companions or load PR-modified
 reviewer code, prompts, dependencies, or policy as trusted instructions. The
 automatic PR comment is advisory and cannot certify policy compliance.
 
+The comment comes from the trusted `workflow_run` reporter
+([skill-review-report.yml](.github/workflows/skill-review-report.yml)), which
+combines mechanical findings with an optional Anthropic review of duplicate
+purpose and trigger overlap, safety consistency, requirements completeness,
+semantic portability, and authoring quality. It activates only after its workflow
+reaches the default branch, and fork-run approval does not grant that run
+secrets. Fork advisory reporting also requires the repository variable
+`SKILL_REVIEW_FORK_APPROVAL_VERIFIED=true`, set only after an administrator
+verifies the approval policy for intended outside contributors; without it the
+reporter skips fork PRs.
+
 Review the complete skill and companions before requesting human review. Keep
 private information and raw private policy out of the repository; only the
 approved public policy summary and selected short phrases may be published.
