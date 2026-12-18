@@ -89,8 +89,8 @@ npm run check:skills
 npm run spellcheck
 ```
 
-Run `npm test` for the Node.js checker fixtures and meaningful companion behavior
-tests for executable changes. The structure validator checks every public
+Run `npm test` to test the repo's checking scripts. If you change a skill's
+scripts, add or update tests for what they do. The structure validator checks every public
 skill's required files, real YAML metadata, matching name, and single-line name
 and description. Submission checks require substantive `## Requirements` and
 `## Safety and review` sections and enforce finite known portability rules.
