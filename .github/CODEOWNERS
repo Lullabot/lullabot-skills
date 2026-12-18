@@ -1,7 +1,8 @@
-# Prepared ownership: team creation, qualified membership, repository write access,
-# notification routing, and required code-owner approval are deferred admin work.
-# Ordinary public skill Markdown is intentionally not developer-owned.
-# Extension-only patterns match separate code at any depth, including installed tooling.
+# The @Lullabot/skill-review team doesn't exist yet, so these rules won't request
+# anyone's review until an admin creates it. Making its approval required is a
+# separate branch protection setting.
+#
+# Code files anywhere in the repo need the team's review. Skill Markdown doesn't.
 *.js @Lullabot/skill-review
 *.cjs @Lullabot/skill-review
 *.mjs @Lullabot/skill-review

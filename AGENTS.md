@@ -100,8 +100,8 @@ existing violations. Structure, disclosure/portability and spelling checks do no
 execute companions. Separate read-only CI tests use synthetic inputs and standard
 Python/PHP tooling to exercise selected htmx, Tugboat, Drupal cleanup, SEO and
 crawler behavior without live services or installing skill dependencies. This is
-bounded behavior coverage, not full workflow verification. See [README.md](README.md#contributing) for the complete
-contributor and deferred administrator contract.
+bounded behavior coverage, not full workflow verification. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
+contributor guidelines.
 
 CSpell checks public prose, metadata and companion documentation, including code
 fences, using [cspell.json](cspell.json). Fix real errors and review additions to
