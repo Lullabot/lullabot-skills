@@ -475,7 +475,7 @@ job ran on Node 22.23.3 and passed all 44 Node tests and 47 selected companion t
 [Validation run](https://github.com/Lullabot/lullabot-skills/actions/runs/37831052929).
 
 Per-skill inspection, exercised commands, and unverified service-dependent cases
-are recorded in the task files and [migration evidence](../../../../scripts/migration-evidence.md).
+are recorded in the task files.
 These checks do not establish human review, private-data eligibility, live model
 quality, tool approval, or configured organization administration.
 
@@ -517,4 +517,4 @@ The complete gate JSON line is retained verbatim:
 - Review the local harness configuration and readiness-write/sandbox requirements
   before a future independent review. This execution produced no certified
   independent code review. Full site deployment and service-dependent skill
-  workflows remain unverified as detailed in migration evidence.
+  workflows remain unverified.
