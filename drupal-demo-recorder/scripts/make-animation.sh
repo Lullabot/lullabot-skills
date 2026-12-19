@@ -50,7 +50,9 @@ esac
 if ddev exec which playwright-cli >/dev/null 2>&1; then
   MODE="container"
   ROOT="/var/www/html/"
-  ff() { ddev exec ffmpeg "$@"; }
+  # ddev exec runs its arguments through the container's shell, which would
+  # split the filter graph at its semicolons: quote each argument first.
+  ff() { ddev exec "$(printf '%q ' ffmpeg "$@")"; }
   ddev exec mkdir -p "${ROOT}$(dirname "${OUT}")"
 else
   MODE="host"
@@ -64,9 +66,10 @@ if [ "$FORMAT" = "gif" ]; then
   FILTER="${FILTER},mpdecimate=hi=512:lo=256:frac=0.1,tpad=stop_mode=clone:stop=1"
   FILTER="${FILTER},split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
   ff -v error -y -ss "${START}" -i "${ROOT}${IN}" -vf "${FILTER}" -fps_mode vfr -loop 0 "${ROOT}${OUT}"
-elif ff -hide_banner -encoders 2>/dev/null | grep -q libwebp_anim; then
+# grep reads all the output: with pipefail, grep -q's early exit can fail ffmpeg.
+elif ff -hide_banner -encoders 2>/dev/null | grep libwebp_anim >/dev/null; then
   ff -v error -y -ss "${START}" -i "${ROOT}${IN}" -vf "${FILTER}" \
-    -c:v libwebp_anim -lossy 1 -quality "${QUALITY}" -loop 0 "${ROOT}${OUT}"
+    -c:v libwebp_anim -lossless 0 -quality "${QUALITY}" -loop 0 "${ROOT}${OUT}"
 elif [ "$MODE" = "host" ] && command -v img2webp >/dev/null 2>&1; then
   FRAMES="$(mktemp -d)"
   trap 'rm -rf "${FRAMES:?}"' EXIT
