@@ -260,36 +260,42 @@ function resolveTargets(args, list = listSkillDirs) {
   return [...new Set(args.map((arg) => path.basename(arg.replace(/\/+$/, ''))))];
 }
 
-function main() {
-  const targets = resolveTargets(process.argv.slice(2));
-  const results = targets.map((name) => reviewSkill(name));
-  const stale = checkRubricStaleness();
-
+// Formats review results as the plain-text report the CLI prints and the PR
+// comment shows in a code block.
+function formatResults(results, stale) {
+  const lines = [];
   let issueCount = 0;
   let suggestCount = 0;
 
   for (const { name, findings } of results) {
     if (findings.length === 0) {
-      console.log(`\n✅ ${name}: looks good!`);
+      lines.push('', `✅ ${name}: looks good!`);
       continue;
     }
-    console.log(`\n${name}:`);
+    lines.push('', `${name}:`);
     for (const f of findings) {
       if (f.severity === ISSUE) issueCount++;
       else suggestCount++;
-      console.log(`  ${marker(f.severity)} ${f.msg}`);
+      lines.push(`  ${marker(f.severity)} ${f.msg}`);
     }
   }
 
   if (stale) {
     suggestCount++;
-    console.log('\nmaintenance:');
-    console.log(`  ${marker(stale.severity)} ${stale.msg}`);
+    lines.push('', 'maintenance:', `  ${marker(stale.severity)} ${stale.msg}`);
   }
 
-  console.log(
-    `\nChecked ${plural(results.length, 'skill')}: ${marker(ISSUE)} ${issueCount} worth fixing, ${marker(SUGGEST)} ${suggestCount} optional. Nothing here blocks merging.`
+  lines.push(
+    '',
+    `Checked ${plural(results.length, 'skill')}: ${marker(ISSUE)} ${issueCount} worth fixing, ${marker(SUGGEST)} ${suggestCount} optional. Nothing here blocks merging.`
   );
+  return lines.join('\n');
+}
+
+function main() {
+  const targets = resolveTargets(process.argv.slice(2));
+  const results = targets.map((name) => reviewSkill(name));
+  console.log(formatResults(results, checkRubricStaleness()));
 
   // Advisory by design: never fail the build.
   process.exit(0);
@@ -297,4 +303,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { reviewSkill, checkRubricStaleness, resolveTargets };
+module.exports = { reviewSkill, checkRubricStaleness, resolveTargets, formatResults };
