@@ -200,19 +200,27 @@ async function boundedRequest(request, payload, report, options) {
 }
 
 /**
- * Workload Identity Federation: the SDK swaps the CI identity token in these
- * variables for a short-lived Anthropic token, so CI needs no stored API key.
+ * Workload Identity Federation is the only supported credential: the SDK swaps
+ * the CI identity token in these variables for a short-lived Anthropic token.
  */
 function federationConfigured(env = process.env) {
   const set = (name) => Boolean(env[name]?.trim());
   return set('ANTHROPIC_FEDERATION_RULE_ID') && set('ANTHROPIC_ORGANIZATION_ID') && (set('ANTHROPIC_IDENTITY_TOKEN_FILE') || set('ANTHROPIC_IDENTITY_TOKEN'));
 }
 
+/** Anthropic client that authenticates only through workload identity federation. */
+function createClient() {
+  const { Anthropic } = require('@anthropic-ai/sdk');
+  // null keeps the SDK from reading ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN,
+  // so it resolves the federation variables instead.
+  return new Anthropic({ apiKey: null, authToken: null, maxRetries: 0, timeout: LIMITS.timeoutMs });
+}
+
 /**
  * Run at most one review plus one transient-error retry. Inject request for mocks.
  * @param {Snapshot} snapshot
- * @param {{apiKey?:string,model?:string,request?:Function,timeoutMs?:number,overallMs?:number}} options
- *   An explicit apiKey (even '') turns off the federation fallback.
+ * @param {{env?:Object<string,string|undefined>,model?:string,request?:Function,timeoutMs?:number,overallMs?:number}} options
+ *   env is where to look for the federation variables (default process.env).
  */
 async function runReview(snapshot, options = {}) {
   const model = options.model || process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
@@ -222,9 +230,7 @@ async function runReview(snapshot, options = {}) {
     if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(model)) throw new Error('Invalid model configuration.');
     material = buildReviewMaterial(snapshot);
     report.coverage = material.coverage;
-    const apiKey = options.apiKey !== undefined ? options.apiKey : process.env.ANTHROPIC_API_KEY;
-    const federated = !apiKey && options.apiKey === undefined && federationConfigured();
-    if (!apiKey && !federated) return { ...report, status: 'skipped', reason: 'Anthropic API credential unavailable; no model review performed.' };
+    if (!federationConfigured(options.env)) return { ...report, status: 'skipped', reason: "This repository isn't connected to Anthropic yet, so the AI review couldn't run. Ask a repository maintainer about setting it up." };
     if (!material.changedSkills.length) return { ...report, status: 'skipped', reason: 'No changed public skills available for model review.' };
     const system = trustedInstructions();
     const content = JSON.stringify(material);
@@ -234,9 +240,7 @@ async function runReview(snapshot, options = {}) {
     Object.assign(payload, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
     let request = options.request;
     if (!request) {
-      const { Anthropic } = require('@anthropic-ai/sdk');
-      // Without an apiKey the SDK reads the federation variables itself.
-      const client = new Anthropic({ ...(apiKey ? { apiKey } : {}), maxRetries: 0, timeout: LIMITS.timeoutMs });
+      const client = createClient();
       request = (body, requestOptions) => client.beta.messages.create(body, requestOptions);
     }
     const result = await boundedRequest(request, payload, report, options);
@@ -318,5 +322,5 @@ async function main(args = process.argv.slice(2)) {
   // Advisory failures never change deterministic check outcomes.
 }
 
-module.exports = { DEFAULT_MODEL, CATEGORIES, LIMITS, FINDING_SCHEMA, buildReviewMaterial, validateFindings, runReview, renderReview };
+module.exports = { DEFAULT_MODEL, CATEGORIES, LIMITS, FINDING_SCHEMA, buildReviewMaterial, validateFindings, runReview, renderReview, createClient };
 if (require.main === module) main().catch(() => { console.log('Advisory reviewer unavailable; no review is claimed.'); });

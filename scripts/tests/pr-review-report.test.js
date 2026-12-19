@@ -32,10 +32,10 @@ function fixture({ fork = false, empty = false } = {}) {
   const event = { action: 'completed', repository: repo, workflow_run: structuredClone(run) };
   return { state, event, api };
 }
-function options(f) { return { event: f.event, api: f.api, repository: repo.full_name, forkApprovalVerified: true, reviewOptions: { apiKey: '' } }; }
+function options(f) { return { event: f.event, api: f.api, repository: repo.full_name, forkApprovalVerified: true, reviewOptions: { env: {} } }; }
 function writes(f) { return f.state.calls.filter((call) => call.method !== 'GET'); }
 
-test('trusted canonical run, exact commits, nested repo IDs and missing model key produce one explicit advisory comment', async () => {
+test('trusted canonical run, exact commits, nested repo IDs and missing model credential produce one explicit advisory comment', async () => {
   const f = fixture();
   const result = await runReport(options(f));
   assert.equal(result.status, 'posted');
@@ -47,7 +47,7 @@ test('trusted canonical run, exact commits, nested repo IDs and missing model ke
   assert.ok(body.includes('[best practices for writing skills](https://github.com/example/skills/blob/main/reviewing-skills/references/skill-best-practices.md)'));
   assert.match(body, /🔧 marks something worth fixing, 💡 marks an optional improvement, and ✅ means a skill looks good\./);
   assert.match(body, /````text\n[^`]*Checked 1 skill: [^`]*Nothing here blocks merging\.\n````/);
-  assert.match(body, /model review was skipped.*credential unavailable/i);
+  assert.match(body, /model review was skipped.*isn't connected to Anthropic yet.*Ask a repository maintainer/i);
   assert.ok(!body.includes('Reviewed head') && !body.includes('Status: skipped'));
 });
 
