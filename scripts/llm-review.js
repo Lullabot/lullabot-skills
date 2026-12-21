@@ -21,6 +21,46 @@ function publicPath(value) {
   return validPath(value) && value.includes('/') && !SKIP_DIRS.has(value.split('/')[0]);
 }
 function bytes(value) { return Buffer.byteLength(typeof value === 'string' ? value : JSON.stringify(value)); }
+/** An error whose message this module wrote, so it is safe to print in the workflow log. */
+function reviewError(message, extra = {}) { return Object.assign(new Error(message), { ours: true }, extra); }
+
+// Workflow log lines only, never the PR comment. One line, so text can't start
+// a GitHub workflow command, with token-shaped strings removed.
+function logSafe(value, max = 400) {
+  return String(value ?? '').replace(/[\x00-\x1f\x7f]+/g, ' ')
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}(?:\.[A-Za-z0-9_-]*){0,2}/g, '[token omitted]')
+    .replace(/\b(?:sk-|gh[opsu]_|github_pat_)[A-Za-z0-9_-]{8,}/g, '[credential omitted]')
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [omitted]')
+    .trim().slice(0, max);
+}
+
+/**
+ * Describe a failure for the workflow log: error class, HTTP status, API error
+ * type and request ID. The message is included only when this module or the
+ * Anthropic SDK wrote it (the SDK redacts credentials from its own messages);
+ * other messages, such as a JSON parse error quoting the model's answer, are left out.
+ */
+function describeError(error) {
+  const parts = [logSafe(error?.name || 'Error', 80)];
+  const status = error?.status ?? error?.statusCode;
+  if (Number.isInteger(status)) parts.push(`HTTP ${status}`);
+  if (typeof error?.type === 'string') parts.push(`type ${logSafe(error.type, 80)}`);
+  const requestId = error?.requestID ?? error?.requestId;
+  if (typeof requestId === 'string') parts.push(`request ${logSafe(requestId, 80)}`);
+  let fromSdk = false;
+  try { fromSdk = error instanceof require('@anthropic-ai/sdk').AnthropicError; } catch { /* SDK unavailable */ }
+  const message = error?.ours || fromSdk ? logSafe(error.message) : '';
+  return message ? `${parts.join(', ')}: ${message}` : parts.join(', ');
+}
+
+/** Plain-language PR comment reason for a failed review; details go to the workflow log. */
+function failureReason(error) {
+  const details = 'A repository maintainer can find the details in the "Skill advisory report" workflow log.';
+  if (error?.code === 'REVIEW_TIMEOUT' || error?.name === 'APIConnectionTimeoutError') return 'Advisory API request timed out; no model review is claimed.';
+  if (['WorkloadIdentityError', 'CredentialsError'].includes(error?.name) || [401, 403].includes(error?.status)) return `The AI review couldn't sign in to Anthropic, so it didn't run. ${details}`;
+  if (Number.isInteger(error?.status)) return `Anthropic returned an error, so the AI review didn't run. ${details}`;
+  return `The AI review's answer couldn't be checked, so no findings are shown. ${details}`;
+}
 function meaningfulWords(value) {
   const ignored = new Set(['use', 'when', 'the', 'user', 'a', 'an', 'and', 'or', 'to', 'of', 'with', 'for', 'in', 'on', 'that', 'this', 'is', 'are', 'skill', 'skills']);
   return new Set(value.toLowerCase().match(/[a-z0-9]{3,}/g)?.filter((word) => !ignored.has(word)) || []);
@@ -30,22 +70,22 @@ function meaningfulWords(value) {
 function buildReviewMaterial(snapshot, options = {}) {
   if (!snapshot || bytes(snapshot) > LIMITS.snapshotBytes ||
       !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(snapshot.baseSha) || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(snapshot.headSha) ||
-      !Array.isArray(snapshot.files) || !Array.isArray(snapshot.changes) || snapshot.files.length > 2000 || snapshot.changes.length > 2000) throw new Error('Invalid or oversized commit snapshot.');
+      !Array.isArray(snapshot.files) || !Array.isArray(snapshot.changes) || snapshot.files.length > 2000 || snapshot.changes.length > 2000) throw reviewError('Invalid or oversized commit snapshot.');
   const files = new Map();
   for (const file of snapshot.files) {
-    if (!file || !validPath(file.path) || typeof file.text !== 'string' || files.has(file.path)) throw new Error('Invalid or duplicate snapshot file.');
+    if (!file || !validPath(file.path) || typeof file.text !== 'string' || files.has(file.path)) throw reviewError('Invalid or duplicate snapshot file.');
     if (publicPath(file.path) && TEXT_EXTENSIONS.has(path.extname(file.path).toLowerCase())) files.set(file.path, file.text);
   }
   const changes = snapshot.changes;
   for (const change of changes) {
     if (!change || !validPath(change.path) || !['added', 'modified', 'renamed', 'deleted'].includes(change.status) ||
-        (change.status === 'renamed' && !validPath(change.previousPath))) throw new Error('Invalid snapshot change.');
+        (change.status === 'renamed' && !validPath(change.previousPath))) throw reviewError('Invalid snapshot change.');
     if (change.status === 'deleted') files.delete(change.path);
     if (change.status === 'renamed') files.delete(change.previousPath);
   }
   const omissions = [];
   for (const omission of snapshot.omissions || []) {
-    if (!omission || !validPath(omission.path) || typeof omission.reason !== 'string' || !omission.reason.trim() || omission.reason.length > 300) throw new Error('Invalid snapshot omission.');
+    if (!omission || !validPath(omission.path) || typeof omission.reason !== 'string' || !omission.reason.trim() || omission.reason.length > 300) throw reviewError('Invalid snapshot omission.');
     if (publicPath(omission.path)) omissions.push(omission);
   }
   const changed = new Set(changes.filter((change) => publicPath(change.path)).map((change) => change.path.split('/')[0]));
@@ -126,73 +166,92 @@ function trustedInstructions() {
     `requirements-completeness: compare declared requirements against actual runtimes, packages, services, authentication, permissions, environment assumptions, and version constraints. Distinguish required and optional dependencies; do not invent or install tools.\n` +
     `semantic-portability: identify operational dependence on an agent's tools, paths, or invocation syntax beyond deterministic patterns. Distinguish runtime dependence from vendor discussion, optional integrations, installation examples, and quotes.\n` +
     `authoring-quality: apply the trusted authoring rubric to useful triggers, contradictions, progressive disclosure, conciseness, examples, terminology, command intent, and embedded implementations that belong in companion files. Avoid style preferences without a usability issue.\n` +
-    `Return at most ${LIMITS.findings} concise prioritized findings. Each needs exact supporting quotes and source line ranges (at most 20 lines), a summary, and a correction. Do not copy suspected private values into summaries or suggestions; evidence is validated but not reproduced in the public report. The first evidence location must be in a full supplied file from a changed skill. A body duplication finding needs evidence after frontmatter closure in every compared SKILL.md; descriptions alone only support tentative trigger overlap. For duplication, include relatedSkills and basis body or description; other findings use not-applicable and no relatedSkills.\n` +
+    `Return at most ${LIMITS.findings} concise prioritized findings. Each needs exact supporting quotes and source line ranges (at most 20 lines), a summary, and a correction. Keep each summary and correction under 500 characters and each quote under 300 characters, with 1 to 6 evidence locations and at most 3 related skills; a finding that breaks these limits or quotes text that isn't at its line range is dropped. Do not copy suspected private values into summaries or suggestions; evidence is validated but not reproduced in the public report. The first evidence location must be in a full supplied file from a changed skill. A body duplication finding needs evidence after frontmatter closure in every compared SKILL.md; descriptions alone only support tentative trigger overlap. For duplication, include relatedSkills and basis body or description; other findings use not-applicable and no relatedSkills.\n` +
     `Describe limitations honestly, including omitted bodies. Empty findings do not establish a clean or approved submission.\n\nTRUSTED PUBLIC POLICY SUMMARY:\n${policy}\n\nTRUSTED AUTHORING RUBRIC:\n${rubric}`;
 }
 
-/** Validate model JSON independently of provider schema guarantees. */
-function validateFindings(output, material) {
-  const keys = (value, expected) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).sort().join(',') === expected.split(',').sort().join(',');
-  const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-  const reject = () => { throw new Error('Invalid or unsupported structured review evidence.'); };
-  if (!keys(output, 'findings,assessedCategories,limitations') || !Array.isArray(output.findings) || !Array.isArray(output.assessedCategories) || !Array.isArray(output.limitations) ||
-      output.findings.length > LIMITS.findings || output.assessedCategories.some((category) => !CATEGORIES.includes(category)) ||
-      new Set(output.assessedCategories).size !== output.assessedCategories.length || output.limitations.length > 12 || output.limitations.some((item) => !text(item, 500))) reject();
-  const supplied = new Map(material.files.map((file) => [file.path, file]));
-  const catalog = new Map(material.catalog.map((entry) => [entry.name, entry]));
-  for (const finding of output.findings) {
-    if (!keys(finding, 'category,priority,summary,suggestion,basis,relatedSkills,evidence') || !output.assessedCategories.includes(finding.category) ||
-        !['high', 'medium', 'low'].includes(finding.priority) || !text(finding.summary, 500) || !text(finding.suggestion, 500) ||
-        !Array.isArray(finding.evidence) || finding.evidence.length < 1 || finding.evidence.length > 6 ||
-        !Array.isArray(finding.relatedSkills) || finding.relatedSkills.length > 3 || new Set(finding.relatedSkills).size !== finding.relatedSkills.length) reject();
-    if (supplied.get(finding.evidence[0]?.file)?.role !== 'changed') reject();
-    for (const evidence of finding.evidence) {
-      if (!keys(evidence, 'file,startLine,endLine,quote') || !text(evidence.quote, 300) ||
-          !Number.isInteger(evidence.startLine) || !Number.isInteger(evidence.endLine) || evidence.startLine < 1 || evidence.endLine < evidence.startLine || evidence.endLine - evidence.startLine >= 20) reject();
-      const file = supplied.get(evidence.file);
-      if (file) {
-        const lines = file.text.split(/\r?\n/);
-        if (evidence.endLine > lines.length || !lines.slice(evidence.startLine - 1, evidence.endLine).join('\n').includes(evidence.quote.replace(/\r\n/g, '\n'))) reject();
-      } else {
-        const entry = material.catalog.find((item) => item.path === evidence.file);
-        if (!entry || evidence.startLine !== entry.descriptionLine || evidence.endLine !== entry.descriptionLine || !entry.sourceLine.includes(evidence.quote)) reject();
+const hasKeys = (value, expected) => value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).sort().join(',') === expected.split(',').sort().join(',');
+const boundedText = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+
+/** Why one model finding fails its evidence checks, or '' when it passes. Reasons are fixed text. */
+function findingProblem(finding, assessed, supplied, catalog, material) {
+  if (!hasKeys(finding, 'category,priority,summary,suggestion,basis,relatedSkills,evidence')) return 'unexpected or missing fields';
+  if (!assessed.includes(finding.category)) return 'its category is not listed as assessed';
+  if (!['high', 'medium', 'low'].includes(finding.priority)) return 'invalid priority';
+  if (!boundedText(finding.summary, 500) || !boundedText(finding.suggestion, 500)) return 'summary or correction is empty or over 500 characters';
+  if (!Array.isArray(finding.evidence) || finding.evidence.length < 1 || finding.evidence.length > 6) return 'needs 1 to 6 evidence locations';
+  if (!Array.isArray(finding.relatedSkills) || finding.relatedSkills.length > 3 || new Set(finding.relatedSkills).size !== finding.relatedSkills.length) return 'more than 3 or repeated related skills';
+  if (supplied.get(finding.evidence[0]?.file)?.role !== 'changed') return "first evidence location isn't in a supplied file from a changed skill";
+  for (const evidence of finding.evidence) {
+    if (!hasKeys(evidence, 'file,startLine,endLine,quote') || !boundedText(evidence.quote, 300)) return 'evidence quote is missing or over 300 characters';
+    if (!Number.isInteger(evidence.startLine) || !Number.isInteger(evidence.endLine) || evidence.startLine < 1 || evidence.endLine < evidence.startLine || evidence.endLine - evidence.startLine >= 20) return 'evidence line range is invalid or 20 lines or longer';
+    const file = supplied.get(evidence.file);
+    if (file) {
+      const lines = file.text.split(/\r?\n/);
+      if (evidence.endLine > lines.length || !lines.slice(evidence.startLine - 1, evidence.endLine).join('\n').includes(evidence.quote.replace(/\r\n/g, '\n'))) return 'evidence quote not found at the cited lines';
+    } else {
+      const entry = material.catalog.find((item) => item.path === evidence.file);
+      if (!entry || evidence.startLine !== entry.descriptionLine || evidence.endLine !== entry.descriptionLine || !entry.sourceLine.includes(evidence.quote)) return 'evidence cites a file or description line that was not supplied';
+    }
+  }
+  if (finding.category === 'duplicate-overlap') {
+    if (!['body', 'description'].includes(finding.basis) || finding.relatedSkills.length < 1) return 'overlap finding needs a body or description basis and related skills';
+    for (const name of finding.relatedSkills) {
+      const entry = catalog.get(name);
+      if (!entry || name === finding.evidence[0].file.split('/')[0] || !finding.evidence.some((evidence) => evidence.file === entry.path)) return 'overlap finding lacks evidence from each related skill';
+    }
+    if (finding.basis === 'body') {
+      for (const name of [finding.evidence[0].file.split('/')[0], ...finding.relatedSkills]) {
+        const entry = catalog.get(name);
+        const file = entry && supplied.get(entry.path);
+        if (!file || !finding.evidence.some((evidence) => evidence.file === entry.path && evidence.startLine >= splitFrontmatter(file.text).bodyLine)) return 'body overlap needs evidence after the frontmatter of every compared skill';
       }
     }
-    if (finding.category === 'duplicate-overlap') {
-      if (!['body', 'description'].includes(finding.basis) || finding.relatedSkills.length < 1) reject();
-      for (const name of finding.relatedSkills) {
-        const entry = catalog.get(name);
-        if (!entry || name === finding.evidence[0].file.split('/')[0] || !finding.evidence.some((evidence) => evidence.file === entry.path)) reject();
-      }
-      if (finding.basis === 'body') {
-        for (const name of [finding.evidence[0].file.split('/')[0], ...finding.relatedSkills]) {
-          const entry = catalog.get(name);
-          const file = entry && supplied.get(entry.path);
-          if (!file || !finding.evidence.some((evidence) => evidence.file === entry.path && evidence.startLine >= splitFrontmatter(file.text).bodyLine)) reject();
-        }
-      }
-    } else if (finding.basis !== 'not-applicable' || finding.relatedSkills.length) reject();
+  } else if (finding.basis !== 'not-applicable' || finding.relatedSkills.length) return 'only overlap findings may name a basis or related skills';
+  return '';
+}
+
+/**
+ * Validate model JSON independently of provider schema guarantees. A malformed
+ * top level rejects the whole answer. Otherwise each finding is checked on its
+ * own: one that fails is dropped with a fixed reason, and the rest are kept.
+ */
+function validateFindings(output, material) {
+  if (!hasKeys(output, 'findings,assessedCategories,limitations') || !Array.isArray(output.findings) || !Array.isArray(output.assessedCategories) || !Array.isArray(output.limitations)) {
+    throw reviewError('Structured review is missing its findings, assessedCategories or limitations list.');
   }
-  return output;
+  const assessedCategories = CATEGORIES.filter((category) => output.assessedCategories.includes(category));
+  const limitations = output.limitations.filter((item) => boundedText(item, 500)).slice(0, 12);
+  const supplied = new Map(material.files.map((file) => [file.path, file]));
+  const catalog = new Map(material.catalog.map((entry) => [entry.name, entry]));
+  const findings = [];
+  const dropped = [];
+  output.findings.forEach((finding, index) => {
+    const problem = findings.length >= LIMITS.findings ? `over the ${LIMITS.findings}-finding limit` : findingProblem(finding, assessedCategories, supplied, catalog, material);
+    if (problem) dropped.push({ index, reason: problem });
+    else findings.push(finding);
+  });
+  return { assessedCategories, limitations, findings, dropped, droppedLimitations: output.limitations.length - limitations.length };
 }
 
 async function boundedRequest(request, payload, report, options) {
   const deadline = Date.now() + Math.min(options.overallMs ?? LIMITS.overallMs, LIMITS.overallMs);
   for (let attempt = 0; attempt < LIMITS.requests; attempt++) {
     const duration = Math.min(options.timeoutMs ?? LIMITS.timeoutMs, LIMITS.timeoutMs, deadline - Date.now());
-    if (duration <= 0) throw Object.assign(new Error('Review deadline reached.'), { code: 'REVIEW_TIMEOUT' });
+    if (duration <= 0) throw reviewError('Review deadline reached.', { code: 'REVIEW_TIMEOUT' });
     const controller = new AbortController();
     let timer;
     try {
       report.requests++;
       const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => { controller.abort(); reject(Object.assign(new Error('Review request timed out.'), { code: 'REVIEW_TIMEOUT' })); }, duration);
+        timer = setTimeout(() => { controller.abort(); reject(reviewError('Review request timed out.', { code: 'REVIEW_TIMEOUT' })); }, duration);
       });
       return await Promise.race([Promise.resolve().then(() => request(payload, { timeout: duration, maxRetries: 0, signal: controller.signal })), timeout]);
     } catch (error) {
       const transient = [408, 429].includes(error.status) || (error.status >= 500 && error.status <= 599) ||
         error.code === 'REVIEW_TIMEOUT' || ['APIConnectionError', 'APIConnectionTimeoutError'].includes(error.name);
       if (!transient || attempt + 1 >= LIMITS.requests || Date.now() >= deadline) throw error;
+      report.diagnostics.push(`Request ${attempt + 1} failed and will be retried: ${describeError(error)}`);
     } finally {
       clearTimeout(timer);
     }
@@ -218,6 +277,8 @@ function createClient() {
 
 /**
  * Run at most one review plus one transient-error retry. Inject request for mocks.
+ * The returned report's diagnostics are single log-safe lines for the workflow
+ * log; they are never rendered into the PR comment.
  * @param {Snapshot} snapshot
  * @param {{env?:Object<string,string|undefined>,model?:string,request?:Function,timeoutMs?:number,overallMs?:number}} options
  *   env is where to look for the federation variables (default process.env).
@@ -225,9 +286,9 @@ function createClient() {
 async function runReview(snapshot, options = {}) {
   const model = options.model || process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   let material;
-  const report = { status: 'failed', baseSha: snapshot?.baseSha || '', headSha: snapshot?.headSha || '', model, findings: [], coverage: { suppliedPaths: [], omissions: [], assessedCategories: [], descriptionOnlySkills: [] }, reason: '', requests: 0 };
+  const report = { status: 'failed', baseSha: snapshot?.baseSha || '', headSha: snapshot?.headSha || '', model, findings: [], coverage: { suppliedPaths: [], omissions: [], assessedCategories: [], descriptionOnlySkills: [] }, reason: '', requests: 0, diagnostics: [] };
   try {
-    if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(model)) throw new Error('Invalid model configuration.');
+    if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(model)) throw reviewError('Invalid model configuration.');
     material = buildReviewMaterial(snapshot);
     report.coverage = material.coverage;
     if (!federationConfigured(options.env)) return { ...report, status: 'skipped', reason: "This repository isn't connected to Anthropic yet, so the AI review couldn't run. Ask a repository maintainer about setting it up." };
@@ -246,21 +307,25 @@ async function runReview(snapshot, options = {}) {
     const result = await boundedRequest(request, payload, report, options);
     if (result?.usage) report.usage = { input_tokens: result.usage.input_tokens, output_tokens: result.usage.output_tokens };
     if (typeof result?.model === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(result.model)) report.model = result.model;
+    report.diagnostics.push(`Model ${logSafe(report.model, 128)} answered request ${report.requests}: stop reason ${logSafe(result?.stop_reason, 40) || 'missing'}, ${Number(report.usage?.input_tokens) || 0} input and ${Number(report.usage?.output_tokens) || 0} output tokens.`);
     if (result?.stop_reason !== 'end_turn') return { ...report, reason: result?.stop_reason === 'refusal' ? 'Model refused the review; no validated findings available.' : 'Model response was interrupted or incomplete; no validated findings available.' };
     const texts = result.content.filter((block) => block.type === 'text').map((block) => block.text);
-    if (texts.length !== 1 || bytes(texts[0]) > 40_000) throw new Error('Invalid structured review.');
+    if (texts.length !== 1 || bytes(texts[0]) > 40_000) throw reviewError(`Expected one text block of at most 40,000 bytes; got ${texts.length}.`);
     const output = validateFindings(JSON.parse(texts[0]), material);
     // Evidence quotes are validated above, then omitted from outward artifacts.
     report.findings = output.findings.map((finding) => ({ ...finding, evidence: finding.evidence.map(({ quote, ...location }) => location) }));
     report.coverage.assessedCategories = output.assessedCategories;
     report.coverage.modelLimitations = output.limitations;
-    report.status = material.coverage.omissions.length || output.limitations.length || output.assessedCategories.length !== CATEGORIES.length ? 'partial' : 'completed';
+    report.coverage.droppedFindings = output.dropped.length;
+    for (const { index, reason } of output.dropped) report.diagnostics.push(`Dropped model finding ${index + 1}: ${reason}.`);
+    if (output.droppedLimitations) report.diagnostics.push(`Dropped ${output.droppedLimitations} model limitation note(s) that were empty, too long, or past the first 12.`);
+    report.diagnostics.push(`Kept ${output.findings.length} of ${output.findings.length + output.dropped.length} model finding(s).`);
+    report.status = output.dropped.length || material.coverage.omissions.length || output.limitations.length || output.assessedCategories.length !== CATEGORIES.length ? 'partial' : 'completed';
     report.reason = report.status === 'partial' ? 'Review coverage is incomplete; inspect the reported omissions and limitations.' : 'Review completed within the documented scope; all findings remain advisory.';
     return report;
   } catch (error) {
-    return { ...report, status: 'failed', findings: [], reason: error.code === 'REVIEW_TIMEOUT' || error.name === 'APIConnectionTimeoutError' ?
-      'Advisory API request timed out; no model review is claimed.' :
-      'Review input, request, or structured response could not be validated; no clean review is claimed.' };
+    report.diagnostics.push(`Model review failed: ${describeError(error)}`);
+    return { ...report, status: 'failed', findings: [], reason: failureReason(error) };
   }
 }
 
@@ -284,6 +349,7 @@ function renderReview(report) {
     `Head: ${safeText(report.headSha)}. Base: ${safeText(report.baseSha)}.`, '', safeText(report.reason), '',
     `Assessed categories: ${(coverage.assessedCategories || []).map(safeText).join(', ') || 'none'}.`,
     `Supplied ${coverage.suppliedPaths?.length || 0} paths; ${coverage.descriptionOnlySkills?.length || 0} catalog skills had descriptions only.`,
+    ...(coverage.droppedFindings > 0 ? [`Left out ${coverage.droppedFindings} model finding${coverage.droppedFindings === 1 ? '' : 's'} whose evidence didn't match the files.`] : []),
     'This report does not establish compliance, absence of private information, runtime behavior, tool approval, or completed human review.'];
   for (const finding of (report.findings || []).slice(0, LIMITS.findings)) {
     const location = finding.evidence[0];
@@ -315,6 +381,7 @@ async function main(args = process.argv.slice(2)) {
   }
   try {
     if (outputPath) fs.writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\n');
+    for (const line of report.diagnostics || []) console.error(`Model review detail: ${line}`);
     console.log(renderReview(report));
   } catch {
     console.log('Automated advisory review failed to write its report; no completed review is claimed.');
@@ -322,5 +389,5 @@ async function main(args = process.argv.slice(2)) {
   // Advisory failures never change deterministic check outcomes.
 }
 
-module.exports = { DEFAULT_MODEL, CATEGORIES, LIMITS, FINDING_SCHEMA, buildReviewMaterial, validateFindings, runReview, renderReview, createClient };
+module.exports = { DEFAULT_MODEL, CATEGORIES, LIMITS, FINDING_SCHEMA, buildReviewMaterial, validateFindings, runReview, renderReview, createClient, describeError };
 if (require.main === module) main().catch(() => { console.log('Advisory reviewer unavailable; no review is claimed.'); });
