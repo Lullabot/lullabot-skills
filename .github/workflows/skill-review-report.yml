@@ -31,13 +31,16 @@ jobs:
       id-token: write
     steps:
       - name: Checkout trusted default-branch event commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
+          # setup-node v5+ caches npm automatically when package.json names a
+          # packageManager. Keep this trusted job cache-free regardless.
+          package-manager-cache: false
       - name: Install only trusted lockfile dependencies
         run: npm ci --ignore-scripts
       - name: Fetch GitHub OIDC token for Anthropic
