@@ -113,18 +113,49 @@ test('located findings are validated against supplied content before public rend
   const report = await runReview(snapshot(), { env: FEDERATED, request: async () => response(output) });
   assert.equal(report.status, 'completed');
   assert.equal(report.findings.length, 1);
-  for (const mutate of [
-    (entry) => { entry.category = 'unknown'; },
-    (entry) => { entry.evidence[0].file = '../secret.md'; },
-    (entry) => { entry.evidence[0].startLine = 500; entry.evidence[0].endLine = 500; },
-    (entry) => { entry.evidence[0].quote = 'Text absent from the supplied location.'; },
-    (entry) => { entry.evidence = []; },
+  for (const [mutate, reason] of [
+    [(entry) => { entry.category = 'unknown'; }, /category is not listed/],
+    [(entry) => { entry.evidence[0].file = '../secret.md'; }, /first evidence location/],
+    [(entry) => { entry.evidence[0].startLine = 500; entry.evidence[0].endLine = 500; }, /not found at the cited lines/],
+    [(entry) => { entry.evidence[0].quote = 'Text absent from the supplied location.'; }, /not found at the cited lines/],
+    [(entry) => { entry.evidence = []; }, /1 to 6 evidence/],
+    [(entry) => { entry.summary = 'x'.repeat(501); }, /over 500 characters/],
   ]) {
     const invalid = finding(); mutate(invalid);
     const rejected = await runReview(snapshot(), { env: FEDERATED, request: async () => response({ ...cleanOutput(), findings: [invalid] }) });
-    assert.equal(rejected.status, 'failed');
+    assert.equal(rejected.status, 'partial');
     assert.deepEqual(rejected.findings, []);
+    assert.equal(rejected.coverage.droppedFindings, 1);
+    assert.ok(rejected.diagnostics.some((line) => /^Dropped model finding 1: /.test(line) && reason.test(line)));
   }
+});
+
+test('one bad finding is dropped and noted while the valid findings are kept', async () => {
+  const bad = finding(); bad.evidence[0].quote = 'Text absent from the supplied location.';
+  const extra = Array.from({ length: LIMITS.findings }, () => finding());
+  const report = await runReview(snapshot(), { env: FEDERATED, request: async () => response({ ...cleanOutput(), findings: [finding(), bad, ...extra] }) });
+  assert.equal(report.status, 'partial');
+  assert.equal(report.findings.length, LIMITS.findings);
+  assert.equal(report.coverage.droppedFindings, 2);
+  assert.ok(report.diagnostics.includes('Dropped model finding 2: evidence quote not found at the cited lines.'));
+  assert.ok(report.diagnostics.includes(`Dropped model finding ${LIMITS.findings + 2}: over the ${LIMITS.findings}-finding limit.`));
+  assert.ok(report.diagnostics.includes(`Kept ${LIMITS.findings} of ${LIMITS.findings + 2} model finding(s).`));
+  const rendered = renderReview(report);
+  assert.match(rendered, /Left out 2 model findings whose evidence didn't match the files\./);
+  assert.ok(!rendered.includes('Dropped model finding'));
+});
+
+test('a malformed answer, a long limitation note and repeated categories are handled without losing the review', async () => {
+  const missing = await runReview(snapshot(), { env: FEDERATED, request: async () => response({ findings: [] }) });
+  assert.equal(missing.status, 'failed');
+  assert.match(missing.reason, /answer couldn't be checked.*workflow log/);
+  assert.ok(missing.diagnostics.some((line) => /missing its findings, assessedCategories or limitations/.test(line)));
+  const lenient = await runReview(snapshot(), { env: FEDERATED, request: async () => response({ findings: [finding()], assessedCategories: [...CATEGORIES, 'authoring-quality'], limitations: ['x'.repeat(501), 'Only supplied bodies were inspected.'] }) });
+  assert.equal(lenient.status, 'partial');
+  assert.equal(lenient.findings.length, 1);
+  assert.deepEqual(lenient.coverage.assessedCategories, CATEGORIES);
+  assert.deepEqual(lenient.coverage.modelLimitations, ['Only supplied bodies were inspected.']);
+  assert.ok(lenient.diagnostics.some((line) => /Dropped 1 model limitation/.test(line)));
 });
 
 test('body duplication requires located evidence in both supplied bodies; description-only concerns stay tentative', async () => {
@@ -136,7 +167,9 @@ test('body duplication requires located evidence in both supplied bodies; descri
   assert.equal(report.status, 'completed');
   const unavailable = structuredClone(duplicate); unavailable.relatedSkills = ['format'];
   const invalid = await runReview(snapshot(), { env: FEDERATED, request: async () => response({ ...cleanOutput(), findings: [unavailable] }) });
-  assert.equal(invalid.status, 'failed');
+  assert.equal(invalid.status, 'partial');
+  assert.deepEqual(invalid.findings, []);
+  assert.ok(invalid.diagnostics.some((line) => /lacks evidence from each related skill/.test(line)));
 });
 
 test('partial category coverage, refusal, malformed JSON, and truncation never become clean reviews', async () => {
@@ -164,6 +197,38 @@ test('only transient failures retry, SDK retries are disabled, and request count
   const unauthorized = await runReview(snapshot(), { env: FEDERATED, request: async () => { throw Object.assign(new Error('credential detail must not be printed'), { status: 401 }); } });
   assert.equal(unauthorized.requests, 1);
   assert.ok(!unauthorized.reason.includes('credential detail'));
+  // A message the SDK didn't write is left out of the log too; the status is kept.
+  assert.deepEqual(unauthorized.diagnostics, ['Model review failed: Error, HTTP 401']);
+});
+
+test('failures explain themselves in the workflow log and in plain words on the PR', async () => {
+  const { WorkloadIdentityError } = require('@anthropic-ai/sdk/lib/credentials/types');
+  const { BadRequestError } = require('@anthropic-ai/sdk');
+  const denied = await runReview(snapshot(), { env: FEDERATED, request: async () => {
+    throw new WorkloadIdentityError('Token exchange failed with status 401 (request-id req_1): {"error":"invalid_grant"}\n::set-output name=x::y eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.c2ln', 401, null, 'req_1');
+  } });
+  assert.equal(denied.status, 'failed');
+  assert.match(denied.reason, /couldn't sign in to Anthropic.*"Skill advisory report" workflow log/);
+  const [line] = denied.diagnostics;
+  assert.match(line, /^Model review failed: WorkloadIdentityError, HTTP 401, request req_1: Token exchange failed with status 401/);
+  assert.ok(!/[\r\n]/.test(line) && !line.includes('eyJhbGci') && line.includes('[token omitted]'));
+  const rejected = await runReview(snapshot(), { env: FEDERATED, request: async () => {
+    throw new BadRequestError(400, { type: 'error', error: { type: 'invalid_request_error', message: 'fallbacks: invalid value' } }, undefined, new Headers({ 'request-id': 'req_2' }));
+  } });
+  assert.match(rejected.reason, /Anthropic returned an error/);
+  assert.match(rejected.diagnostics[0], /BadRequestError, HTTP 400, type invalid_request_error, request req_2: .*fallbacks: invalid value/);
+  const unreadable = await runReview(snapshot(), { env: FEDERATED, request: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"quoted": "submitted text' }] }) });
+  assert.match(unreadable.reason, /answer couldn't be checked/);
+  // A JSON parse error quotes the model's answer, so only its class is logged.
+  assert.equal(unreadable.diagnostics.at(-1), 'Model review failed: SyntaxError');
+});
+
+test('a completed request logs the answering model and token usage', async () => {
+  const report = await runReview(snapshot(), { env: FEDERATED, request: async () => ({ ...response(), model: 'claude-sonnet-5-5', usage: { input_tokens: 1200, output_tokens: 340 } }) });
+  assert.deepEqual(report.diagnostics, ['Model claude-sonnet-5-5 answered request 1: stop reason end_turn, 1200 input and 340 output tokens.', 'Kept 0 of 0 model finding(s).']);
+  let calls = 0;
+  const retried = await runReview(snapshot(), { env: FEDERATED, request: async () => { if (++calls === 1) throw Object.assign(new Error('busy'), { status: 529 }); return response(); } });
+  assert.equal(retried.diagnostics[0], 'Request 1 failed and will be retried: Error, HTTP 529');
 });
 
 test('a hung transport is aborted within bounded attempts and never yields clean findings', async () => {
@@ -205,7 +270,9 @@ test('a description-only comparison cannot be mislabeled as body duplication', a
     { file: 'issues/SKILL.md', startLine: 3, endLine: 3, quote: 'Use when writing GitHub issues with acceptance criteria.' },
   ] };
   const request = async () => response({ ...cleanOutput(), findings: [entry] });
-  assert.equal((await runReview(snapshot(), { env: FEDERATED, request })).status, 'failed');
+  const mislabeled = await runReview(snapshot(), { env: FEDERATED, request });
+  assert.equal(mislabeled.status, 'partial');
+  assert.deepEqual(mislabeled.findings, []);
   entry.basis = 'description';
   const tentative = await runReview(snapshot(), { env: FEDERATED, request });
   assert.equal(tentative.status, 'completed');

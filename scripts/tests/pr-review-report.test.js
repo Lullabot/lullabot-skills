@@ -175,6 +175,23 @@ test('unexpected model or renderer failure preserves computed mechanical finding
   }
 });
 
+test('model review details reach the workflow log result but never the PR comment', async () => {
+  const f = fixture();
+  const review = async (input) => ({ ...fakeModel(input), diagnostics: ['Model mock-model answered request 1: stop reason end_turn, 10 input and 5 output tokens.', 'Dropped model finding 2: evidence quote not found at the cited lines.'] });
+  const result = await runReport({ ...options(f), review });
+  assert.equal(result.status, 'posted');
+  assert.deepEqual(result.diagnostics, ['Model mock-model answered request 1: stop reason end_turn, 10 input and 5 output tokens.', 'Dropped model finding 2: evidence quote not found at the cited lines.']);
+  const body = writes(f)[0].body.body;
+  assert.ok(!body.includes('answered request') && !body.includes('Dropped model finding'));
+  const thrown = await runReport({ ...options(fixture()), review: async () => { throw Object.assign(new Error('private provider failure'), { status: 500 }); } });
+  assert.deepEqual(thrown.diagnostics, ['Model review failed: Error, HTTP 500']);
+  // A report that goes stale before posting still leaves its details in the log.
+  const stale = fixture();
+  const superseded = await runReport({ ...options(stale), review: async (input) => ({ ...fakeModel(input, () => { stale.state.pr.head.sha = 'e'.repeat(40); }), diagnostics: ['Kept 0 of 0 model finding(s).'] }) });
+  assert.equal(superseded.status, 'skipped');
+  assert.deepEqual(superseded.diagnostics, ['Kept 0 of 0 model finding(s).']);
+});
+
 test('a newer bot-owned sticky report cannot be overwritten and legacy bot comments are updated', async () => {
   const f = fixture();
   f.state.comments.push({ id: 800, user: { type: 'Bot', login: 'github-actions[bot]' }, body: MARKER + '\nlegacy result' });

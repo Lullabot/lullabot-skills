@@ -6,7 +6,7 @@ const path = require('node:path');
 const { SKIP_DIRS } = require('./validate-skills.js');
 const { TEXT_EXTENSIONS } = require('./check-submissions.js');
 const { reviewSkill, checkRubricStaleness, formatResults } = require('./review-skill.js');
-const { runReview, renderReview, DEFAULT_MODEL, LIMITS } = require('./llm-review.js');
+const { runReview, renderReview, describeError, DEFAULT_MODEL, LIMITS } = require('./llm-review.js');
 
 const SOURCE = Object.freeze({ name: 'Skill validation', path: '.github/workflows/skill-validation.yml' });
 const MARKER = '<!-- skill-review-comment -->';
@@ -259,15 +259,17 @@ async function publish(api, context, body, { create = true } = {}) {
 
 /** Mocks inject only transports, not submitted programs. Every failure is advisory. */
 async function runReport(options) {
+  let diagnostics = [];
   try {
     const context = await resolveContext(options);
     let snapshot, mechanical, report;
     try {
       snapshot = await collectSnapshot(options.api, context);
       mechanical = mechanicalReview(snapshot);
-    } catch {
+    } catch (error) {
       mechanical = { skills: true, text: MECHANICAL_UNAVAILABLE };
       report = unavailableReport(context, options.reviewOptions?.model, 'Snapshot or mechanical review unavailable; no completed model review is claimed.');
+      report.diagnostics = [`Snapshot or mechanical review failed: ${error.reviewSafe ? String(error.message).slice(0, 300) : describeError(error)}`];
     }
     if (!mechanical.skills) {
       // Like main's old comment: skip the model review and only refresh an earlier comment.
@@ -277,13 +279,18 @@ async function runReport(options) {
     }
     if (!report) {
       try { report = await (options.review || runReview)(snapshot, options.reviewOptions || {}); }
-      catch { report = unavailableReport(context, options.reviewOptions?.model, 'Advisory model service unavailable; no completed model review is claimed.'); }
+      catch (error) {
+        report = unavailableReport(context, options.reviewOptions?.model, 'Advisory model service unavailable; no completed model review is claimed.');
+        report.diagnostics = [`Model review failed: ${describeError(error)}`];
+      }
     }
+    // Workflow-log lines only; renderCombined never reads them.
+    if (Array.isArray(report?.diagnostics)) diagnostics = report.diagnostics.filter((line) => typeof line === 'string').slice(0, 40);
     const body = renderCombined(context, mechanical.text, report);
-    return { status: await publish(options.api, context, body), headSha: context.headSha, baseSha: context.baseSha };
+    return { status: await publish(options.api, context, body), headSha: context.headSha, baseSha: context.baseSha, diagnostics };
   } catch (error) {
     // Reasons are our fixed validation messages; never provider response data.
-    return { status: 'skipped', reason: error.reviewSafe ? display(error.message).slice(0, 500) : 'Advisory provenance, network, or reporting unavailable; no completed review is claimed.' };
+    return { status: 'skipped', reason: error.reviewSafe ? display(error.message).slice(0, 500) : 'Advisory provenance, network, or reporting unavailable; no completed review is claimed.', diagnostics };
   }
 }
 async function main() {
@@ -291,6 +298,7 @@ async function main() {
   requireCondition(fs.statSync(process.env.GITHUB_EVENT_PATH).size <= REPORT_LIMITS.responseBytes, 'Workflow event size limit exceeded.');
   const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
   const result = await runReport({ event, repository: process.env.GITHUB_REPOSITORY, api: createGitHubAPI(), forkApprovalVerified: process.env.SKILL_REVIEW_FORK_APPROVAL_VERIFIED === 'true' });
+  for (const line of result.diagnostics || []) console.log(`Review detail: ${line.replace(/[\x00-\x1f\x7f]+/g, ' ')}`);
   console.log(`Advisory reporter: ${result.status}${result.reason ? ` — ${result.reason}` : ''}`);
 }
 module.exports = { runReport, resolveContext, collectSnapshot, renderCombined, createGitHubAPI, MARKER, SOURCE, REPORT_LIMITS };
