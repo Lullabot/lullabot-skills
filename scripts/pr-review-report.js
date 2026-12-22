@@ -13,7 +13,9 @@ const MARKER = '<!-- skill-review-comment -->';
 const RUBRIC_PATH = 'reviewing-skills/references/skill-best-practices.md';
 const NO_SKILLS = "☕ This pull request doesn't change any skills right now, so there's nothing to check.";
 const MECHANICAL_UNAVAILABLE = "The automatic checks couldn't run this time, so this comment can't say whether your skills look good.";
-const REPORT_LIMITS = Object.freeze({ requests: 128, timeoutMs: 12_000, overallMs: 180_000, responseBytes: 1_500_000, totalResponseBytes: 10_000_000, pages: 3, changes: 300, treeEntries: 10_000, files: 100, snapshotBytes: 1_500_000, commentBytes: 55_000 });
+// overallMs covers the whole run, including the model review's own five-minute
+// limit, so the comment can still be posted afterward. The job allows 10 minutes.
+const REPORT_LIMITS = Object.freeze({ requests: 128, timeoutMs: 12_000, overallMs: 420_000, responseBytes: 1_500_000, totalResponseBytes: 10_000_000, pages: 3, changes: 300, treeEntries: 10_000, files: 100, snapshotBytes: 1_500_000, commentBytes: 55_000 });
 const sha = (value) => typeof value === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(value);
 const id = (value) => Number.isSafeInteger(value) && value > 0;
 const repoName = (value) => typeof value === 'string' && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value);

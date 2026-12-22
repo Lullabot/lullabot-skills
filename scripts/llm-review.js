@@ -7,7 +7,9 @@ const { TEXT_EXTENSIONS } = require('./check-submissions.js');
 
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const CATEGORIES = ['duplicate-overlap', 'safety-consistency', 'requirements-completeness', 'semantic-portability', 'authoring-quality'];
-const LIMITS = Object.freeze({ snapshotBytes: 2_000_000, contextBytes: 180_000, fileBytes: 32_000, files: 100, catalog: 100, candidates: 6, descriptionChars: 1024, outputTokens: 16_000, requests: 2, timeoutMs: 45_000, overallMs: 90_000, findings: 12 });
+// A high-effort review of up to ~45k input tokens can take minutes, so one
+// attempt may use the whole five minutes. pr-review-report.js leaves room for it.
+const LIMITS = Object.freeze({ snapshotBytes: 2_000_000, contextBytes: 180_000, fileBytes: 32_000, files: 100, catalog: 100, candidates: 6, descriptionChars: 1024, outputTokens: 16_000, requests: 2, timeoutMs: 300_000, overallMs: 300_000, findings: 12 });
 
 /** @typedef {{path:string,text:string,role:'changed'|'comparison'}} ReviewFile */
 /** @typedef {{baseSha:string,headSha:string,changes:Array<{status:string,path:string,previousPath?:string}>,files:Array<{path:string,text:string}>,omissions?:Array<{path:string,reason:string}>}} Snapshot */
@@ -234,26 +236,39 @@ function validateFindings(output, material) {
   return { assessedCategories, limitations, findings, dropped, droppedLimitations: output.limitations.length - limitations.length };
 }
 
-async function boundedRequest(request, payload, report, options) {
+function seconds(ms) { return `${(ms / 1000).toFixed(1)} s`; }
+
+/**
+ * Send the review within one overall time limit. A slow answer isn't retried:
+ * the retry would ask for the same long answer with less time left. Quick
+ * failures (rate limits, overloaded or unavailable servers, a dropped
+ * connection) get one more try within the same limit. For the workflow log,
+ * timing.ms records how long the last attempt took and timing.failed whether
+ * the request itself failed.
+ */
+async function boundedRequest(request, payload, report, options, timing) {
   const deadline = Date.now() + Math.min(options.overallMs ?? LIMITS.overallMs, LIMITS.overallMs);
   for (let attempt = 0; attempt < LIMITS.requests; attempt++) {
     const duration = Math.min(options.timeoutMs ?? LIMITS.timeoutMs, LIMITS.timeoutMs, deadline - Date.now());
     if (duration <= 0) throw reviewError('Review deadline reached.', { code: 'REVIEW_TIMEOUT' });
     const controller = new AbortController();
+    const started = Date.now();
     let timer;
     try {
       report.requests++;
       const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => { controller.abort(); reject(reviewError('Review request timed out.', { code: 'REVIEW_TIMEOUT' })); }, duration);
+        timer = setTimeout(() => { controller.abort(); reject(reviewError(`Review request timed out after ${seconds(duration)}.`, { code: 'REVIEW_TIMEOUT' })); }, duration);
       });
       return await Promise.race([Promise.resolve().then(() => request(payload, { timeout: duration, maxRetries: 0, signal: controller.signal })), timeout]);
     } catch (error) {
+      // An error event mid-stream has no HTTP status, only its type.
       const transient = [408, 429].includes(error.status) || (error.status >= 500 && error.status <= 599) ||
-        error.code === 'REVIEW_TIMEOUT' || ['APIConnectionError', 'APIConnectionTimeoutError'].includes(error.name);
-      if (!transient || attempt + 1 >= LIMITS.requests || Date.now() >= deadline) throw error;
-      report.diagnostics.push(`Request ${attempt + 1} failed and will be retried: ${describeError(error)}`);
+        ['overloaded_error', 'api_error'].includes(error.type) || error.name === 'APIConnectionError';
+      if (!transient || attempt + 1 >= LIMITS.requests || Date.now() >= deadline) { timing.failed = true; throw error; }
+      report.diagnostics.push(`Request ${attempt + 1} failed after ${seconds(Date.now() - started)} and will be retried: ${describeError(error)}`);
     } finally {
       clearTimeout(timer);
+      timing.ms = Date.now() - started;
     }
   }
 }
@@ -287,6 +302,7 @@ async function runReview(snapshot, options = {}) {
   const model = options.model || process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   let material;
   const report = { status: 'failed', baseSha: snapshot?.baseSha || '', headSha: snapshot?.headSha || '', model, findings: [], coverage: { suppliedPaths: [], omissions: [], assessedCategories: [], descriptionOnlySkills: [] }, reason: '', requests: 0, diagnostics: [] };
+  const timing = { ms: 0, failed: false };
   try {
     if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(model)) throw reviewError('Invalid model configuration.');
     material = buildReviewMaterial(snapshot);
@@ -302,12 +318,14 @@ async function runReview(snapshot, options = {}) {
     let request = options.request;
     if (!request) {
       const client = createClient();
-      request = (body, requestOptions) => client.beta.messages.create(body, requestOptions);
+      // Streamed, as Anthropic recommends for long requests, so the connection
+      // keeps receiving data; finalMessage() resolves to the same complete message.
+      request = (body, requestOptions) => client.beta.messages.stream(body, requestOptions).finalMessage();
     }
-    const result = await boundedRequest(request, payload, report, options);
+    const result = await boundedRequest(request, payload, report, options, timing);
     if (result?.usage) report.usage = { input_tokens: result.usage.input_tokens, output_tokens: result.usage.output_tokens };
     if (typeof result?.model === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(result.model)) report.model = result.model;
-    report.diagnostics.push(`Model ${logSafe(report.model, 128)} answered request ${report.requests}: stop reason ${logSafe(result?.stop_reason, 40) || 'missing'}, ${Number(report.usage?.input_tokens) || 0} input and ${Number(report.usage?.output_tokens) || 0} output tokens.`);
+    report.diagnostics.push(`Model ${logSafe(report.model, 128)} answered request ${report.requests} after ${seconds(timing.ms)}: stop reason ${logSafe(result?.stop_reason, 40) || 'missing'}, ${Number(report.usage?.input_tokens) || 0} input and ${Number(report.usage?.output_tokens) || 0} output tokens.`);
     if (result?.stop_reason !== 'end_turn') return { ...report, reason: result?.stop_reason === 'refusal' ? 'Model refused the review; no validated findings available.' : 'Model response was interrupted or incomplete; no validated findings available.' };
     const texts = result.content.filter((block) => block.type === 'text').map((block) => block.text);
     if (texts.length !== 1 || bytes(texts[0]) > 40_000) throw reviewError(`Expected one text block of at most 40,000 bytes; got ${texts.length}.`);
@@ -324,7 +342,8 @@ async function runReview(snapshot, options = {}) {
     report.reason = report.status === 'partial' ? 'Review coverage is incomplete; inspect the reported omissions and limitations.' : 'Review completed within the documented scope; all findings remain advisory.';
     return report;
   } catch (error) {
-    report.diagnostics.push(`Model review failed: ${describeError(error)}`);
+    // Request failures say how long the request ran; later failures, such as an unreadable answer, don't.
+    report.diagnostics.push(`Model review failed${timing.failed ? ` after ${seconds(timing.ms)}` : ''}: ${describeError(error)}`);
     return { ...report, status: 'failed', findings: [], reason: failureReason(error) };
   }
 }
