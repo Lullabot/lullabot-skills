@@ -29,8 +29,8 @@ Before you ask for review, read the whole skill and make sure that:
   names the exact package and version for anything it installs.
 
 The automated review also checks skills against
-[scripts/review-policy.md](scripts/review-policy.md), a short summary of
-Lullabot's AI Usage Policy.
+[scripts/assets/review-policy.md](scripts/assets/review-policy.md), a short
+summary of Lullabot's AI Usage Policy.
 
 ## Checks
 
