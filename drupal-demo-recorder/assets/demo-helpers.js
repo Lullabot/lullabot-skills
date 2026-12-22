@@ -140,15 +140,29 @@
       tag.style.cssText = `position:absolute;left:-4px;bottom:calc(100% + 14px);white-space:nowrap;background:${background};color:#fff;font:600 22px/1.2 ${font};padding:10px 16px;border-radius:8px;`;
       box.appendChild(tag);
       document.body.appendChild(box);
-      // Beside the box when it fits, so the label doesn't cover the content
-      // above it.
-      const room = window.innerWidth - (rect.x + rect.width + pad) - 24;
-      if (tag.getBoundingClientRect().width + 18 <= room) {
-        tag.style.left = 'calc(100% + 18px)';
-        tag.style.bottom = '';
-        tag.style.top = '50%';
-        tag.style.transform = 'translateY(-50%)';
-      }
+      // The first spot, beside, above, below or left of the box, that stays on
+      // screen and covers no control, such as a button next to the subject.
+      const gap = 18;
+      const w = tag.getBoundingClientRect().width;
+      const h = tag.getBoundingClientRect().height;
+      const bx = rect.x - pad, by = rect.y - pad, bw = rect.width + pad * 2, bh = rect.height + pad * 2;
+      const spots = [
+        [bx + bw + gap, by + bh / 2 - h / 2],
+        [bx, by - gap - h],
+        [bx, by + bh + gap],
+        [bx - gap - w, by + bh / 2 - h / 2],
+      ];
+      const hits = (a, b) => a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
+      const inside = r => r.left >= bx && r.right <= bx + bw && r.top >= by && r.bottom <= by + bh;
+      const controls = [...document.querySelectorAll('a, button, input, select, textarea, [role="button"]')]
+        .map(el => el.getBoundingClientRect())
+        .filter(r => r.width && r.height && !inside(r));
+      const fits = ([x, y]) => x >= 8 && y >= 8 && x + w <= window.innerWidth - 8 && y + h <= window.innerHeight - 8
+        && !controls.some(r => hits({ x, y, w, h }, r));
+      const [x, y] = spots.find(fits) || spots[1];
+      tag.style.left = `${x - bx - 4}px`;
+      tag.style.top = `${y - by - 4}px`;
+      tag.style.bottom = '';
     }
     else {
       document.body.appendChild(box);
