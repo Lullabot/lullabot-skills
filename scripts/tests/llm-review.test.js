@@ -198,7 +198,27 @@ test('only transient failures retry, SDK retries are disabled, and request count
   assert.equal(unauthorized.requests, 1);
   assert.ok(!unauthorized.reason.includes('credential detail'));
   // A message the SDK didn't write is left out of the log too; the status is kept.
-  assert.deepEqual(unauthorized.diagnostics, ['Model review failed: Error, HTTP 401']);
+  assert.equal(unauthorized.diagnostics.length, 1);
+  assert.match(unauthorized.diagnostics[0], /^Model review failed after \d+\.\d s: Error, HTTP 401$/);
+});
+
+test('a slow answer is not retried, but a quick overload error mid-stream is', async () => {
+  let calls = 0;
+  const slow = await runReview(snapshot(), { env: FEDERATED, timeoutMs: 20, overallMs: 1_000, request: async () => { calls++; return new Promise(() => {}); } });
+  assert.equal(calls, 1);
+  assert.equal(slow.requests, 1);
+  assert.match(slow.reason, /timed out/i);
+  assert.match(slow.diagnostics.at(-1), /^Model review failed after \d+\.\d s: Error: Review request timed out after 0\.0 s\.$/);
+  // The SDK's own timeout isn't retried either.
+  calls = 0;
+  await runReview(snapshot(), { env: FEDERATED, request: async () => { calls++; throw Object.assign(new Error('slow'), { name: 'APIConnectionTimeoutError' }); } });
+  assert.equal(calls, 1);
+  calls = 0;
+  // An error event during a stream carries a type but no HTTP status.
+  const overloaded = await runReview(snapshot(), { env: FEDERATED, request: async () => { if (++calls === 1) throw Object.assign(new Error('busy'), { type: 'overloaded_error' }); return response(); } });
+  assert.equal(overloaded.status, 'completed');
+  assert.equal(overloaded.requests, 2);
+  assert.match(overloaded.diagnostics[0], /^Request 1 failed after \d+\.\d s and will be retried: Error, type overloaded_error$/);
 });
 
 test('failures explain themselves in the workflow log and in plain words on the PR', async () => {
@@ -210,7 +230,7 @@ test('failures explain themselves in the workflow log and in plain words on the 
   assert.equal(denied.status, 'failed');
   assert.match(denied.reason, /couldn't sign in to Anthropic.*"Skill advisory report" workflow log/);
   const [line] = denied.diagnostics;
-  assert.match(line, /^Model review failed: WorkloadIdentityError, HTTP 401, request req_1: Token exchange failed with status 401/);
+  assert.match(line, /^Model review failed after \d+\.\d s: WorkloadIdentityError, HTTP 401, request req_1: Token exchange failed with status 401/);
   assert.ok(!/[\r\n]/.test(line) && !line.includes('eyJhbGci') && line.includes('[token omitted]'));
   const rejected = await runReview(snapshot(), { env: FEDERATED, request: async () => {
     throw new BadRequestError(400, { type: 'error', error: { type: 'invalid_request_error', message: 'fallbacks: invalid value' } }, undefined, new Headers({ 'request-id': 'req_2' }));
@@ -225,10 +245,13 @@ test('failures explain themselves in the workflow log and in plain words on the 
 
 test('a completed request logs the answering model and token usage', async () => {
   const report = await runReview(snapshot(), { env: FEDERATED, request: async () => ({ ...response(), model: 'claude-sonnet-5-5', usage: { input_tokens: 1200, output_tokens: 340 } }) });
-  assert.deepEqual(report.diagnostics, ['Model claude-sonnet-5-5 answered request 1: stop reason end_turn, 1200 input and 340 output tokens.', 'Kept 0 of 0 model finding(s).']);
+  assert.equal(report.diagnostics.length, 2);
+  assert.match(report.diagnostics[0], /^Model claude-sonnet-5-5 answered request 1 after \d+\.\d s: stop reason end_turn, 1200 input and 340 output tokens\.$/);
+  assert.equal(report.diagnostics[1], 'Kept 0 of 0 model finding(s).');
   let calls = 0;
   const retried = await runReview(snapshot(), { env: FEDERATED, request: async () => { if (++calls === 1) throw Object.assign(new Error('busy'), { status: 529 }); return response(); } });
-  assert.equal(retried.diagnostics[0], 'Request 1 failed and will be retried: Error, HTTP 529');
+  assert.match(retried.diagnostics[0], /^Request 1 failed after \d+\.\d s and will be retried: Error, HTTP 529$/);
+  assert.match(retried.diagnostics[1], /^Model claude-sonnet-5-5 answered request 2 after/);
 });
 
 test('a hung transport is aborted within bounded attempts and never yields clean findings', async () => {
