@@ -225,3 +225,6 @@ Weta
 Whelan
 Whitlatch
 Wrightson
+freezedetect
+Segoe
+STARTPTS
