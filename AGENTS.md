@@ -87,7 +87,12 @@ npm ci
 npm run validate
 npm run check:skills
 npm run spellcheck
+npm run format:check
 ```
+
+Prettier formats the files in `scripts/` with its default settings. Run
+`npm run format` to fix what `format:check` reports. [.prettierignore](.prettierignore)
+keeps it away from public skill files, so don't widen it without review.
 
 Run `npm test` to test the repo's checking scripts. If you change a skill's
 scripts, add or update tests for what they do. The structure validator checks every public

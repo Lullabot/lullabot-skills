@@ -1,0 +1,5 @@
+# Prettier formats only the files in scripts/.
+# Everything else is ignored so editors that format on save don't rewrite
+# public skill Markdown, metadata or companion files.
+/*
+!/scripts/
