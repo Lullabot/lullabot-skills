@@ -16,13 +16,18 @@
 // Checks (all non-blocking) are drawn from the vendored rubric at
 //   reviewing-skills/references/skill-best-practices.md
 
-const fs = require('fs');
-const path = require('path');
+const fs = require("fs");
+const path = require("path");
 
-const { ROOT, parseSimpleYaml, listSkillDirs, splitFrontmatter } = require('./validate-skills.js');
-const { markdownLines } = require('./check-submissions.js');
+const {
+  ROOT,
+  parseSimpleYaml,
+  listSkillDirs,
+  splitFrontmatter,
+} = require("./validate-skills.js");
+const { markdownLines } = require("./check-submissions.js");
 
-const RUBRIC_REL = 'reviewing-skills/references/skill-best-practices.md';
+const RUBRIC_REL = "reviewing-skills/references/skill-best-practices.md";
 const STALE_DAYS = 30;
 const MAX_BODY_LINES = 500;
 const MAX_NAME_LEN = 64;
@@ -30,12 +35,12 @@ const MAX_DESC_LEN = 1024;
 const REF_TOC_MIN_LINES = 100;
 
 // Severity labels used in the printed report.
-const ISSUE = 'issue';
-const SUGGEST = 'suggest';
+const ISSUE = "issue";
+const SUGGEST = "suggest";
 
 function readFileSafe(filePath) {
   try {
-    return fs.readFileSync(filePath, 'utf8');
+    return fs.readFileSync(filePath, "utf8");
   } catch {
     return null;
   }
@@ -43,7 +48,7 @@ function readFileSafe(filePath) {
 
 function countLines(text) {
   if (!text) return 0;
-  return text.replace(/\n$/, '').split('\n').length;
+  return text.replace(/\n$/, "").split("\n").length;
 }
 
 // Markdown links to a local file (not an http(s) URL, not an anchor).
@@ -87,11 +92,14 @@ function reviewSkill(skillName, root = ROOT) {
   const findings = [];
   const add = (severity, msg) => findings.push({ severity, msg });
 
-  const skillMdPath = path.join(skillDir, 'SKILL.md');
+  const skillMdPath = path.join(skillDir, "SKILL.md");
   const raw = readFileSafe(skillMdPath);
   if (raw === null) {
     // Structural problem — validate-skills.js owns the hard error. Note and move on.
-    add(ISSUE, 'SKILL.md not found (see validate-skills.js for the blocking check).');
+    add(
+      ISSUE,
+      "SKILL.md not found (see validate-skills.js for the blocking check).",
+    );
     return { name: skillName, findings };
   }
 
@@ -103,57 +111,94 @@ function reviewSkill(skillName, root = ROOT) {
   if (bodyLines > MAX_BODY_LINES) {
     add(
       ISSUE,
-      `SKILL.md body is ${bodyLines} lines (> ${MAX_BODY_LINES}). Split detail into separate files (progressive disclosure).`
+      `SKILL.md body is ${bodyLines} lines (> ${MAX_BODY_LINES}). Split detail into separate files (progressive disclosure).`,
     );
   }
 
   // --- name ---
-  const name = typeof fm.name === 'string' ? fm.name : '';
-  if (fm.name !== undefined && typeof fm.name !== 'string') add(ISSUE, 'name must be a string (see validate-skills.js).');
+  const name = typeof fm.name === "string" ? fm.name : "";
+  if (fm.name !== undefined && typeof fm.name !== "string")
+    add(ISSUE, "name must be a string (see validate-skills.js).");
   if (name) {
-    if (name.length > MAX_NAME_LEN) add(ISSUE, `name is ${name.length} chars (> ${MAX_NAME_LEN}).`);
-    if (!/^[a-z0-9-]+$/.test(name)) add(ISSUE, `name "${name}" must be lowercase letters, numbers, and hyphens only.`);
-    if (/anthropic|claude/i.test(name)) add(ISSUE, `name "${name}" contains a reserved word (anthropic/claude).`);
+    if (name.length > MAX_NAME_LEN)
+      add(ISSUE, `name is ${name.length} chars (> ${MAX_NAME_LEN}).`);
+    if (!/^[a-z0-9-]+$/.test(name))
+      add(
+        ISSUE,
+        `name "${name}" must be lowercase letters, numbers, and hyphens only.`,
+      );
+    if (/anthropic|claude/i.test(name))
+      add(ISSUE, `name "${name}" contains a reserved word (anthropic/claude).`);
   }
 
   // --- description ---
-  const desc = typeof fm.description === 'string' ? fm.description : '';
-  if (fm.description !== undefined && typeof fm.description !== 'string') add(ISSUE, 'description must be a string (see validate-skills.js).');
+  const desc = typeof fm.description === "string" ? fm.description : "";
+  if (fm.description !== undefined && typeof fm.description !== "string")
+    add(ISSUE, "description must be a string (see validate-skills.js).");
   if (desc) {
-    if (desc.length > MAX_DESC_LEN) add(ISSUE, `description is ${desc.length} chars (> ${MAX_DESC_LEN}).`);
+    if (desc.length > MAX_DESC_LEN)
+      add(ISSUE, `description is ${desc.length} chars (> ${MAX_DESC_LEN}).`);
     if (isThirdPersonViolation(desc)) {
-      add(ISSUE, 'description should be written in the third person (avoid "I"/"you"/"helps you").');
+      add(
+        ISSUE,
+        'description should be written in the third person (avoid "I"/"you"/"helps you").',
+      );
     }
     if (isVagueDescription(desc)) {
-      add(SUGGEST, 'description looks vague — name the file types, tasks, and triggers so an agent knows when to use it.');
+      add(
+        SUGGEST,
+        "description looks vague — name the file types, tasks, and triggers so an agent knows when to use it.",
+      );
     }
-    if (!/\buse when\b|\btriggers?\b|\bwhen the user\b|\bwhen working\b|\bwhen asked\b/i.test(desc)) {
-      add(SUGGEST, 'description does not state *when* to use the skill — add trigger conditions ("Use when…").');
+    if (
+      !/\buse when\b|\btriggers?\b|\bwhen the user\b|\bwhen working\b|\bwhen asked\b/i.test(
+        desc,
+      )
+    ) {
+      add(
+        SUGGEST,
+        'description does not state *when* to use the skill — add trigger conditions ("Use when…").',
+      );
     }
   }
 
-  for (const [field, value] of [['name', name], ['description', desc]]) {
-    if (/<\/?[A-Za-z][^>]*>/.test(value)) add(ISSUE, `${field} contains XML tags — remove tags from metadata.`);
+  for (const [field, value] of [
+    ["name", name],
+    ["description", desc],
+  ]) {
+    if (/<\/?[A-Za-z][^>]*>/.test(value))
+      add(ISSUE, `${field} contains XML tags — remove tags from metadata.`);
   }
 
   function checkMissingLinks(text, relative) {
     for (const target of localLinks(stripCodeFences(text))) {
-      const withoutAnchor = target.split('#')[0];
+      const withoutAnchor = target.split("#")[0];
       if (!withoutAnchor) continue;
       let decoded;
-      try { decoded = decodeURIComponent(withoutAnchor); } catch { decoded = withoutAnchor; }
-      const absolute = path.resolve(path.dirname(path.join(skillDir, relative)), decoded);
-      if (!fs.existsSync(absolute)) add(ISSUE, `${relative} links to missing local reference ${target}.`);
+      try {
+        decoded = decodeURIComponent(withoutAnchor);
+      } catch {
+        decoded = withoutAnchor;
+      }
+      const absolute = path.resolve(
+        path.dirname(path.join(skillDir, relative)),
+        decoded,
+      );
+      if (!fs.existsSync(absolute))
+        add(ISSUE, `${relative} links to missing local reference ${target}.`);
     }
   }
-  checkMissingLinks(body, 'SKILL.md');
+  checkMissingLinks(body, "SKILL.md");
 
   // Naming *style* (gerund vs. noun-phrase) is a judgment call the rubric
   // leaves open — it belongs to the reviewing-skills skill, not this linter.
 
   // --- backslash paths in SKILL.md ---
   if (hasBackslashPath(stripCodeFences(body))) {
-    add(SUGGEST, 'SKILL.md appears to contain a Windows-style path — use forward slashes (scripts/helper.py).');
+    add(
+      SUGGEST,
+      "SKILL.md appears to contain a Windows-style path — use forward slashes (scripts/helper.py).",
+    );
   }
 
   // --- companion .md files: nested refs, ToC, backslash paths ---
@@ -168,14 +213,20 @@ function reviewSkill(skillName, root = ROOT) {
     if (links.length) {
       add(
         ISSUE,
-        `${refRel} links to other markdown files (${links.join(', ')}). Keep references one level deep from SKILL.md.`
+        `${refRel} links to other markdown files (${links.join(", ")}). Keep references one level deep from SKILL.md.`,
       );
     }
     if (refLines > REF_TOC_MIN_LINES && !hasTableOfContents(refRaw)) {
-      add(SUGGEST, `${refRel} is ${refLines} lines but has no table of contents — add a "## Contents" near the top.`);
+      add(
+        SUGGEST,
+        `${refRel} is ${refLines} lines but has no table of contents — add a "## Contents" near the top.`,
+      );
     }
     if (hasBackslashPath(stripCodeFences(refRaw))) {
-      add(SUGGEST, `${refRel} appears to contain a Windows-style path — use forward slashes.`);
+      add(
+        SUGGEST,
+        `${refRel} appears to contain a Windows-style path — use forward slashes.`,
+      );
     }
   }
 
@@ -184,7 +235,7 @@ function reviewSkill(skillName, root = ROOT) {
 
 function safeYaml(yaml) {
   try {
-    return parseSimpleYaml(yaml, 'SKILL.md');
+    return parseSimpleYaml(yaml, "SKILL.md");
   } catch {
     return {};
   }
@@ -192,11 +243,13 @@ function safeYaml(yaml) {
 
 // Remove fenced code blocks so prose-level checks don't trip on code.
 function stripCodeFences(text) {
-  return markdownLines(text).join('\n').replace(/`[^`]*`/g, '');
+  return markdownLines(text)
+    .join("\n")
+    .replace(/`[^`]*`/g, "");
 }
 
 function hasTableOfContents(text) {
-  const head = text.split('\n').slice(0, 40).join('\n');
+  const head = text.split("\n").slice(0, 40).join("\n");
   return /^#{1,3}\s+(contents|table of contents)\b/im.test(head);
 }
 
@@ -217,12 +270,17 @@ function listMarkdownFiles(skillDir) {
       const rel = prefix ? `${prefix}/${e.name}` : e.name;
       if (e.isDirectory()) {
         walk(path.join(dir, e.name), rel);
-      } else if (e.isFile() && e.name.endsWith('.md') && rel !== 'SKILL.md' && e.name !== 'README.md') {
+      } else if (
+        e.isFile() &&
+        e.name.endsWith(".md") &&
+        rel !== "SKILL.md" &&
+        e.name !== "README.md"
+      ) {
         out.push(rel);
       }
     }
   }
-  walk(skillDir, '');
+  walk(skillDir, "");
   return out;
 }
 
@@ -231,7 +289,11 @@ function checkRubricStaleness() {
   const raw = readFileSafe(path.join(ROOT, RUBRIC_REL));
   if (raw === null) return null;
   const m = raw.match(/last_synced:\s*(\d{4}-\d{2}-\d{2})/);
-  if (!m) return { severity: SUGGEST, msg: `${RUBRIC_REL} has no last_synced stamp.` };
+  if (!m)
+    return {
+      severity: SUGGEST,
+      msg: `${RUBRIC_REL} has no last_synced stamp.`,
+    };
   const synced = new Date(`${m[1]}T00:00:00Z`);
   const ageDays = Math.floor((Date.now() - synced.getTime()) / 86400000);
   if (ageDays > STALE_DAYS) {
@@ -246,18 +308,20 @@ function checkRubricStaleness() {
 // Single-code-point emoji render consistently, including inside the PR
 // comment's code block. The comment's intro explains what each one means.
 function marker(severity) {
-  return severity === ISSUE ? '🔧' : '💡';
+  return severity === ISSUE ? "🔧" : "💡";
 }
 
 function plural(count, noun) {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 // Accepts skill names or paths (CI passes the skills a PR changes); with none,
 // reviews every skill.
 function resolveTargets(args, list = listSkillDirs) {
   if (args.length === 0) return list();
-  return [...new Set(args.map((arg) => path.basename(arg.replace(/\/+$/, ''))))];
+  return [
+    ...new Set(args.map((arg) => path.basename(arg.replace(/\/+$/, "")))),
+  ];
 }
 
 // Formats review results as the plain-text report the CLI prints and the PR
@@ -269,10 +333,10 @@ function formatResults(results, stale) {
 
   for (const { name, findings } of results) {
     if (findings.length === 0) {
-      lines.push('', `✅ ${name}: looks good!`);
+      lines.push("", `✅ ${name}: looks good!`);
       continue;
     }
-    lines.push('', `${name}:`);
+    lines.push("", `${name}:`);
     for (const f of findings) {
       if (f.severity === ISSUE) issueCount++;
       else suggestCount++;
@@ -282,14 +346,14 @@ function formatResults(results, stale) {
 
   if (stale) {
     suggestCount++;
-    lines.push('', 'maintenance:', `  ${marker(stale.severity)} ${stale.msg}`);
+    lines.push("", "maintenance:", `  ${marker(stale.severity)} ${stale.msg}`);
   }
 
   lines.push(
-    '',
-    `Checked ${plural(results.length, 'skill')}: ${marker(ISSUE)} ${issueCount} worth fixing, ${marker(SUGGEST)} ${suggestCount} optional. Nothing here blocks merging.`
+    "",
+    `Checked ${plural(results.length, "skill")}: ${marker(ISSUE)} ${issueCount} worth fixing, ${marker(SUGGEST)} ${suggestCount} optional. Nothing here blocks merging.`,
   );
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 function main() {
@@ -303,4 +367,9 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { reviewSkill, checkRubricStaleness, resolveTargets, formatResults };
+module.exports = {
+  reviewSkill,
+  checkRubricStaleness,
+  resolveTargets,
+  formatResults,
+};
