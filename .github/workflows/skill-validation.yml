@@ -83,3 +83,5 @@ jobs:
           python3 -m unittest discover -s drupal-security-review/tests
           python3 -m unittest discover -s seo-expert/scripts -p test_analyze_eeat.py
           python3 -m unittest discover -s seo-expert/scripts -p test_crawl_prerequisites.py
+      # Prettier checks only scripts/; .prettierignore excludes public skills.
+      - run: npm run format:check
