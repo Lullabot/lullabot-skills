@@ -20,6 +20,12 @@ created: 2026-12-18
 | How is the prompt_library change delivered? | The user is providing a fine-grained PAT that covers both repositories. prompt_library is worked on in the VM at `~/github.com/Lullabot/prompt_library`, and its change merges and deploys before the move merges here. Page URLs and content stay the same, and pages don't show plugin information. |
 | How much plugin scaffolding does this plan commit? | Conventions and tooling only, tested with synthetic fixtures. No `plugins/` entries and no `marketplace.json` yet. #65 adds the first plugin and creates `marketplace.json`. |
 | Defaults approved with the scope | Marketplace name `lullabot-skills`, owner Lullabot. Plugin names are kebab-case. Plugin manifests have no `version` until #63. Only `.claude-plugin/` manifests, with no Cursor or Codex-specific files. The move commit has one scoped `User-Facing-Change[<skill>]:` trailer per skill. Branch `65--plugin-layout` in a new worktree. The plan is committed and not pushed. |
+| How should the plan account for internal-only skills and plugins that can't be public? | As a future step only. A private repository with the same layout and processes (CI, releases) would hold them, along with the private marketplace that organization sync needs. This plan's scope doesn't change; see Integration Strategy. *(Source: user, 2026-12-24)* |
+| Does leaving `version` out of plugin manifests make every merge reach users? | No. Claude Code uses the commit SHA as the version, so each merge is a new version for people who added this repository's marketplace, and they get it when they update or through auto-update if they turned it on. How merges reach the team marketplace is #64's work. *(Source: user, 2026-12-24)* |
+| Should the validator reject a plugin with a top-level `bin/` folder? | Yes, because organization sync rejects such plugins. No folder in the repository is named `bin/` today. *(Source: user, 2026-12-24)* |
+| Should the plan say that skills in `skills/` aren't in any marketplace? | Yes. Marketplaces list plugins, so a skill reaches the team marketplace only once it's in a plugin. Which plugin is #56's decision. *(Source: user, 2026-12-24)* |
+| Does this plan also create the Drupal dev plugin? | No. Scope stays at conventions and tooling; #65 creates the first plugin. *(Source: user, 2026-12-24)* |
+| Rebase onto `main` before implementation? | Yes. Rebased on 2026-12-24 onto `d237732`. The plan now includes the Prettier check on `scripts/` and open PR #86. *(Source: user, 2026-12-24)* |
 
 ## Executive Summary
 
@@ -34,6 +40,8 @@ The plan moves all 27 existing skills into `skills/` and teaches this repo's val
 Research picked the layout. This is the one shape that Vercel's `skills` CLI, Claude Code, OpenAI Codex, GitHub Copilot CLI and Microsoft APM all install from. trailofbits/skills, wshobson/agents, openai/plugins and anthropics/claude-plugins-official use it too. The alternative keeps skills flat and defines plugins only as `skills` arrays in `marketplace.json`, as anthropics/skills does. It was rejected for two reasons: APM discards those arrays, and release-please can't tell which plugin a commit belongs to, which would block #63.
 
 The move is a deliberate breaking change for people who cloned this repo into `.claude/skills`. After it, Claude Code finds no `SKILL.md` one level down, so the next `git pull` leaves those users with no skills. The user chose a clean break with notice over shims. The other consumer, prompt_library, only scans top-level folders and derives each skill's changelog from `git log -- <name>/`. It is changed first to read every layout and keep pre-move history, so the site keeps building and its URLs and changelogs stay the same.
+
+Two things stay outside this plan. Skills in `skills/` aren't in any marketplace until a plugin includes them, which is #56's grouping decision. Internal-only skills will eventually need a private repository with this same layout; see Integration Strategy.
 
 ## Context
 
@@ -70,7 +78,7 @@ The move is a deliberate breaking change for people who cloned this repo into `.
 - **Claude Code** (plugins and plugin-marketplaces docs):
   - A relative `source` must start with `./`, and `..` is rejected.
   - Installed plugins are copied into a cache, and files outside the plugin folder aren't copied.
-  - With no `version`, the commit SHA identifies the version, so every merge is an update.
+  - With no `version`, Claude Code uses the commit SHA as the version. For people who added this repository's marketplace, each merge is a new version. They get it when they update the plugin, or through auto-update if they turned it on (it's off by default for marketplaces people add themselves). How merges reach the team marketplace is #64's work.
 - **Codex and Copilot CLI** both read `.claude-plugin/marketplace.json`; Codex calls it "legacy-compatible". **Cursor** needs its own `.cursor-plugin/` files, which are out of scope.
 
 **What popular repos do.** Six of the surveyed multi-plugin repos use `plugins/<p>/skills/<s>/` with a plugin manifest per plugin and a root marketplace file pointing at `./plugins/<p>`. Most use `.claude-plugin/`; openai/plugins and microsoft/hve-core use their own agents' marketplace files. The six are trailofbits/skills, wshobson/agents, openai/plugins, anthropics/claude-plugins-official, microsoft/hve-core and bdfinst/agentic-dev-team. bdfinst/agentic-dev-team runs release-please per plugin, with tags like `dev-team-v16.2.0`. Only github/awesome-copilot puts one skill in several plugins, by copying skills at build time onto a separate branch. Repos with standalone skills (anthropics/skills, vercel-labs/agent-skills) use `skills/<name>/`.
@@ -82,10 +90,19 @@ The move is a deliberate breaking change for people who cloned this repo into `.
 
 **Constraints and context.**
 - PRs are squash-merged, so `User-Facing-Change` trailers reach prompt_library only if they survive in the squash commit message.
-- Open PRs #70 (adds `adr-setup` and `adr-suggestions` at the root), #73 and #77 (change `drupal-demo-recorder`) will need rebasing after the move.
+- Open PRs #70 (adds `adr-setup` and `adr-suggestions` at the root), #73, #77 and #86 (change `drupal-demo-recorder`) will need rebasing after the move.
+- Prettier checks `scripts/` in the `Skill tests` job (`npm run format:check`). `.prettierignore` ignores everything else at the root, which includes `skills/` and `plugins/`.
 - `.claude/skills/` and `.agents/skills/` in this repo hold locally installed Strikethroo tooling and are gitignored. They are not part of the public layout.
 
-**Found during research, relevant to #64 rather than this plan.** claude.ai organization plugin sync requires the marketplace repo to be private or internal on github.com. Lullabot/lullabot-skills is public. A private marketplace repo can list this repo's plugins as `git-subdir` sources (`path: plugins/<p>`), which this layout supports.
+**Organization sync and internal skills (future work, not in this plan).**
+- **What organization sync is.** It's a claude.ai feature ([docs](https://claude.com/docs/plugins/org-sync)), and it's what #64 means by "the Claude admin panel". On Team and Enterprise plans, an Owner connects a repository that has a `.claude-plugin/marketplace.json`. Members then get its plugins in claude.ai, Cowork and Claude Code.
+- **Its rules.**
+  - The marketplace repository must be private or internal, and Lullabot/lullabot-skills is public.
+  - It re-syncs only on pushes to that repository's default branch, or when someone re-syncs by hand.
+  - It rejects any plugin with a top-level `bin/` folder.
+  - It accepts plugin sources that are `./` paths, `github`, `url` or `git-subdir`, including sources in public repositories.
+- **The expected next step** is a private repository with this same layout and processes (CI, releases). It would hold purely internal skills and plugins, which AGENTS.md keeps out of this public repository, and the private marketplace. That marketplace can list its own plugins (`./plugins/<p>`) and this repository's public plugins (`git-subdir` with `path: plugins/<p>`). Integration Strategy lists what that repository has to handle.
+- **Marketplaces distribute plugins, not skills.** A skill in `skills/` reaches people only through `npx skills`, APM subpath installs and prompt_library. An Owner can upload a single skill to claude.ai by hand, but it doesn't sync from a repository.
 
 ## Architectural Approach
 
@@ -138,10 +155,12 @@ plugins/                        # created by the first plugin (#65)
 
 - **One location per skill.** A skill lives either in `skills/<name>/` or in exactly one `plugins/<plugin>/skills/<name>/`. Skill names are unique across the whole repository, and each must equal its folder name. Sharing a skill between plugins needs a separate decision, such as copying at build time.
 - **Unchanged skill contents.** `SKILL.md` and `meta.yml` rules stay as they are: single-line `name` and `description`, the required sections, and the prompt_library metadata fields. Companions are still referenced relative to the skill folder.
+- **`skills/` isn't in any marketplace.** Marketplaces list plugins, so a skill in `skills/` reaches the team marketplace only after it moves into a plugin. Which plugin is #56's decision.
 - **No escapes.** No symlinks and no `..` paths in skill folders or manifests. Claude Code, APM and the Agent Plugins spec reject paths that leave a plugin's folder.
 - **Plugin manifest.** `plugins/<plugin>/.claude-plugin/plugin.json` has:
   - a kebab-case `name` equal to the folder name, and a single-line `description`;
-  - no `version` until #63 decides release versioning, so each merge counts as an update;
+  - no `version` until #63 decides release versioning. Claude Code then uses the commit SHA, so people who added this repository's marketplace get each merge as a new version when they update;
+  - no top-level `bin/` folder, because organization sync rejects such plugins. Executables go in a skill's `scripts/` folder;
   - no custom component paths, so skills are found in the default `skills/` folder.
 
   This plan only covers skills inside plugins. Commands, agents, hooks and MCP servers need their own decision.
@@ -165,7 +184,7 @@ plugins/                        # created by the first plugin (#65)
 - **Validation.** The validator applies the existing per-skill checks to every record, plus these layout checks:
   - **Root-level skills:** any top-level folder containing a `SKILL.md` is an error that names the two allowed locations. This catches new PRs written against the old layout.
   - **Uniqueness:** skill names are unique across `skills/` and every plugin, and each name equals its folder.
-  - **Plugins** (if `plugins/` exists): each plugin folder has a valid `.claude-plugin/plugin.json` (name = folder, kebab-case, single-line description, no `version`) and a `skills/` folder with at least one skill.
+  - **Plugins** (if `plugins/` exists): each plugin folder has a valid `.claude-plugin/plugin.json` (name = folder, kebab-case, single-line description, no `version`), a `skills/` folder with at least one skill, and no top-level `bin/` folder.
   - **Marketplace:** if any plugin exists, the root `marketplace.json` must exist. Its `name` and `owner.name` must be present. Each plugin folder needs exactly one entry whose name and `./plugins/<plugin>` source match. Each entry's source must exist, and any entry `description` must match the plugin's. Manifests are parsed with Node's built-in JSON support, so there's no new dependency.
 - **Other scripts.**
   - `check-submissions.js` and `review-skill.js` use the resolver. `review-skill.js` accepts a skill name or a skill folder path.
@@ -183,7 +202,9 @@ plugins/                        # created by the first plugin (#65)
 
 - **`skill-validation.yml`:** the companion test steps point at the moved folders (`htmx-expert`, `tugboat-cli`, `drupal-security-review` and `seo-expert` tests under `skills/`). Job names stay `Skill structure`, `Skill disclosure and portability`, `Skill spelling` and `Skill tests`, because they are the required statuses named in AGENTS.md.
 - **`cspell.json`:** the rubric ignore path becomes a pattern that matches the rubric wherever the `reviewing-skills` folder lives. The `files` globs already cover nested folders.
+- **Prettier:** the `Skill tests` job runs `npm run format:check` on `scripts/`. New and changed script code must pass it (`npm run format` fixes formatting).
 - **Unchanged:**
+  - `.prettierignore`, which already ignores `skills/` and `plugins/`.
   - `CODEOWNERS` (extension-based patterns).
   - `notify-prompt-library.yml` and `.gitignore`.
   - The root `apm.yml`, which only declares this repo's own dev tooling.
@@ -197,7 +218,7 @@ plugins/                        # created by the first plugin (#65)
   - It has one scoped `User-Facing-Change[<skill>]:` trailer per skill saying where the skill now lives and how to reinstall. A short script generates them from the list of moved folders rather than by hand.
   - Tooling, CI and documentation changes go in separate Conventional Commits on the same branch.
 - **Squash merge.** The squash commit message must keep the 27 trailers and the breaking-change footer, because prompt_library reads trailers from the commit that lands on `main`. As a result, every skill page shows a changelog entry and a new "last updated" date from the merge. The user accepted this as part of the notice.
-- **Open PRs.** Before merging, check open PRs that touch skills. Today these are #70, #73 and #77. Their authors will need to rebase. git carries edits to moved files across the rename, but new skills must be created under `skills/`, and the validator will say so.
+- **Open PRs.** Before merging, check open PRs that touch skills. On 2026-12-24 these are #70, #73, #77 and #86. Their authors will need to rebase. git carries edits to moved files across the rename, but new skills must be created under `skills/`, and the validator will say so.
 
 ### prompt_library Generator Update
 
@@ -241,7 +262,7 @@ The work happens in `~/github.com/Lullabot/prompt_library` (cloned there if abse
     - **Mitigation**: Hard gate. The prompt_library change merges and deploys first. Its tests cover both layouts and history across a rename. Before merging here, generate the site from the lullabot-skills branch locally and compare it with the current output.
 - **Trailers lost in the squash merge**: If the squash message is edited down, the 27 `User-Facing-Change[<skill>]` trailers and the `BREAKING CHANGE:` footer disappear.
     - **Mitigation**: Write the squash message in the PR description in advance. After merge, check `git log -1` on `main` for all trailers and confirm the prompt_library pages show the entry.
-- **Open PRs conflict**: #70, #73 and #77 target root-level skill paths.
+- **Open PRs conflict**: #70, #73, #77 and #86 target root-level skill paths.
     - **Mitigation**: List affected PRs before merge so the user can tell their authors. The validator's root-level error tells contributors where skills go.
 - **Advisory review on the move PR is noisy**: The trusted reporter runs default-branch code, so on the move PR itself it still uses the old path logic. It also sees 27 changed skills and hits its size limits.
     - **Mitigation**: It's advisory only. Note it in the PR description. Required checks run the branch's own code.
@@ -264,7 +285,7 @@ The work happens in `~/github.com/Lullabot/prompt_library` (cloned there if abse
 <summary>Implementation Risks</summary>
 
 - **Hard-coded paths missed**: Some script, workflow or doc might still assume `<name>/SKILL.md` at the root.
-    - **Mitigation**: One shared resolver. Before finishing, search for the old patterns: first-segment splits, `split('/').length === 2`, and root-level skill and rubric paths. Run every check against the moved tree.
+    - **Mitigation**: One shared resolver. Before finishing, search for the old patterns: first-segment splits and `.length === 2` checks on split paths, in either quote style (Prettier now writes `split("/")`), and root-level skill and rubric paths. Run every check against the moved tree.
 - **Layout rules untested until #65**: No real plugin exists yet.
     - **Mitigation**: Synthetic fixture plugins in tests. One fixture is also checked with Claude Code's plugin validator and `npx skills --list` during self-validation.
 
@@ -275,11 +296,12 @@ The work happens in `~/github.com/Lullabot/prompt_library` (cloned there if abse
 ### Primary Success Criteria
 
 1. All 27 skills are under `skills/<name>/` with unchanged content (git reports 100% renames), and no top-level folder contains a `SKILL.md`.
-2. `npm run validate`, `npm run check:skills`, `npm run spellcheck` and `npm test`, plus the CI companion test steps, pass on the branch. The four required job names are unchanged.
+2. `npm run validate`, `npm run check:skills`, `npm run spellcheck`, `npm test` and `npm run format:check`, plus the CI companion test steps, pass on the branch. The four required job names are unchanged.
 3. The validator accepts a fixture with a valid plugin and marketplace. It rejects, each with a clear message:
     - a root-level skill;
     - a duplicate skill name;
     - a plugin without `plugin.json` or without skills;
+    - a plugin with a top-level `bin/` folder;
     - a plugin without a marketplace entry;
     - an entry whose source or name doesn't match its folder.
 4. The prompt_library generator produces the same set of page paths from the old and new layouts. Moved skills keep their pre-move changelog entries. Its PR is merged and deployed before the lullabot-skills PR merges.
@@ -290,7 +312,7 @@ The work happens in `~/github.com/Lullabot/prompt_library` (cloned there if abse
 
 Run these after all tasks are complete. Record command output and tool versions in the PR description.
 
-1. In the worktree, run `npm ci`, `npm run validate`, `npm run check:skills`, `npm run spellcheck` and `npm test`. Then run each `python3 -m unittest discover …` step from `.github/workflows/skill-validation.yml` exactly as written there. All must pass.
+1. In the worktree, run `npm ci`, `npm run validate`, `npm run check:skills`, `npm run spellcheck`, `npm test` and `npm run format:check`. Then run each `python3 -m unittest discover …` step from `.github/workflows/skill-validation.yml` exactly as written there. All must pass.
 2. Check the move with git:
    - `git show --find-renames --name-status --format= <move commit>` lists only `R100` entries, one per file of the 27 skills.
    - `find . -maxdepth 2 -name SKILL.md -not -path './.*'` prints nothing.
@@ -314,7 +336,7 @@ Run these after all tasks are complete. Record command output and tool versions 
    - Confirm `git log -1 origin/main` contains all 27 scoped trailers and the `BREAKING CHANGE:` footer.
    - Confirm prompt_library's bump and deploy workflows succeeded.
    - Fetch one live skill page to confirm its URL is unchanged and the move entry appears.
-10. Search the branch for leftover assumptions and review each hit. Patterns: `split('/')[0]`, `split('/').length === 2`, `reviewing-skills/references`, `.claude/skills` in user-facing docs, and "top-level folder".
+10. Search the branch for leftover assumptions and review each hit. Patterns, in either quote style: `split("/")[0]`, `split("/").length === 2`, `reviewing-skills/references`, `.claude/skills` in user-facing docs, and "top-level folder".
 
 ## Documentation
 
@@ -348,7 +370,7 @@ Yes, this plan updates documentation, including AGENTS.md:
 ### External Coordination
 
 - The user merges the prompt_library PR, confirms its deploy, and only then merges the lullabot-skills PR.
-- The user tells the authors of open PRs that touch skills (#70, #73, #77) to rebase onto the new layout.
+- The user tells the authors of open PRs that touch skills (#70, #73, #77, #86) to rebase onto the new layout.
 
 ## Integration Strategy
 
@@ -362,7 +384,12 @@ Later work builds on this layout:
 
 - #65, #66 and #67 add `plugins/<plugin>/`. The first of them creates `.claude-plugin/marketplace.json`.
 - #63 treats each `plugins/<plugin>` folder as a release-please package and decides how plugin `version` fields and tags such as `<plugin>-v<version>` work.
-- #64 publishes the marketplace. Because claude.ai organization sync needs a private or internal repo, that may mean a private marketplace repo that lists `git-subdir` sources pointing at `plugins/<plugin>` here.
+- #64 publishes the team marketplace through organization sync, including how merges here reach it. Organization sync re-syncs only on pushes to the marketplace repository, so merges here need a bump step, similar to `notify-prompt-library.yml`.
+- A private repository with this same layout and the same processes (CI, releases) is the expected home for purely internal skills and plugins, and for the private marketplace that organization sync requires. There's no issue for it yet. Whoever plans it needs to handle:
+  - **Tooling drift.** Share the CI, validators, review scripts and release-please setup rather than copying them, for example through reusable workflows pinned to a commit. The scripts here find the repository root from their own location, so they'd need a root argument to check another checkout.
+  - **Name collisions.** Skill and plugin names must be unique across both repositories, so the private repository's CI should check names against this one.
+  - **Duplicate catalogs.** This repository's public `lullabot-skills` marketplace and the private one would both list the public plugins. Staff should use the private one.
+  - **Separate setup.** The private repository needs its own AI review credentials and CODEOWNERS team. Its skills don't appear on prompt_library.
 
 ## Notes
 
@@ -378,7 +405,12 @@ Later work builds on this layout:
   - creating any plugin (#65–#67);
   - role assignment (#68);
   - release-please (#63);
-  - marketplace publishing and sync (#64);
+  - marketplace publishing and sync (#64), including how merges reach the team marketplace;
+  - a private repository for internal skills and plugins;
+  - deciding which plugin each skill in `skills/` joins (#56);
   - showing plugin membership on prompt_library pages;
   - transitional symlinks or a legacy branch;
   - Codex-, Copilot- or Cursor-specific manifests.
+- **Change log:**
+  - 2026-12-18: Plan created.
+  - 2026-12-24: Rebased onto `main` (`d237732`). Reviewed the plan against #56. Added the private repository as a future step, corrected what a plugin without `version` means for updates, added the plugin `bin/` check, stated that `skills/` isn't in any marketplace, and added the Prettier check and open PR #86.
