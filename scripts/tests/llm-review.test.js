@@ -837,7 +837,10 @@ test("the AI section reads like the quick checks: grouped, marked and counted", 
       ].join("\n"),
     ),
   );
-  assert.match(rendered, /AI review: 🔧 1 worth fixing, 💡 1 optional\./);
+  assert.match(
+    rendered,
+    /AI review summary: 🔧 1 worth fixing, 💡 1 optional\./,
+  );
   assert.match(rendered, /<details>[\s\S]*`demo` service[\s\S]*<\/details>/);
   assert.ok(!/incomplete|didn't get to/.test(rendered));
 

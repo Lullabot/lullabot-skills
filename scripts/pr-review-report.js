@@ -590,7 +590,7 @@ function quickChecks(results, stale) {
   for (const { name, findings } of results) add(name, findings);
   if (stale) add("Maintenance", [stale]);
   lines.push(
-    `Quick checks: ${marker("issue")} ${counts.issue} worth fixing, ${marker("suggest")} ${counts.suggest} optional.`,
+    `Quick checks summary: ${marker("issue")} ${counts.issue} worth fixing, ${marker("suggest")} ${counts.suggest} optional.`,
   );
   return lines.join("\n");
 }
