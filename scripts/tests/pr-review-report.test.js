@@ -402,9 +402,7 @@ test("all five model areas combine with trusted mechanical output without echoin
   });
   assert.equal(result.status, "posted");
   const body = writes(f)[0].body.body;
-  assert.ok(
-    body.indexOf("### Automatic checks") < body.indexOf("### AI review"),
-  );
+  assert.ok(body.indexOf("### Quick checks") < body.indexOf("### AI review"));
   assert.ok(!body.includes("mock-model") && !body.includes("Head:"));
   for (const category of CATEGORIES)
     assert.ok(result.diagnostics[0].includes(category));

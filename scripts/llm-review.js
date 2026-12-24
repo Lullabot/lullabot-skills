@@ -972,7 +972,7 @@ function locationText(evidence, skill) {
     .join(", ");
 }
 
-/** Same severities as the automatic checks: worth fixing, or optional. */
+/** Same severities as the quick checks: worth fixing, or optional. */
 function findingMarker(finding) {
   return finding.priority === "low" ? "💡" : "🔧";
 }
@@ -991,7 +991,7 @@ function renderReview(report) {
   const coverage = report.coverage || {};
   const lines = [
     ...heading,
-    "An AI model also read the changed skills, looking for things the automatic checks can't catch. It can be wrong, so use your judgment. It doesn't confirm that a skill is safe or follows policy.",
+    "An AI model also read the changed skills, looking for things the quick checks can't catch. It can be wrong, so use your judgment. It doesn't confirm that a skill is safe or follows policy.",
   ];
   if (report.status === "partial") lines.push("", safeText(report.reason));
   const missed = CATEGORIES.filter(

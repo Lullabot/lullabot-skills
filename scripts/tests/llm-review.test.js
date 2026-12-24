@@ -785,7 +785,7 @@ test("public reports escape Markdown, mentions, links and comment markers and om
   assert.match(rendered, /doesn't confirm that a skill is safe/);
 });
 
-test("the AI section reads like the automatic checks: grouped, marked and counted", () => {
+test("the AI section reads like the quick checks: grouped, marked and counted", () => {
   const evidence = (file, startLine, endLine = startLine) => ({
     file,
     startLine,

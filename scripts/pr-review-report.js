@@ -28,7 +28,7 @@ const RUBRIC_PATH = "reviewing-skills/references/skill-best-practices.md";
 const NO_SKILLS =
   "☕ This pull request doesn't change any skills right now, so there's nothing to check.";
 const MECHANICAL_UNAVAILABLE =
-  "The automatic checks couldn't run this time, so this comment can't say whether your skills look good.";
+  "The quick checks couldn't run this time, so this comment can't say whether your skills look good.";
 // overallMs covers the whole run, including the model review's own five-minute
 // limit, so the comment can still be posted afterward. The job allows 10 minutes.
 const REPORT_LIMITS = Object.freeze({
@@ -674,7 +674,7 @@ function renderCombined(context, mechanical, report) {
     "",
     "🔧 marks something worth fixing, 💡 marks an optional improvement, and ✅ means a skill looks good.",
     "",
-    "### Automatic checks",
+    "### Quick checks",
     "",
     mechanical,
     "",
