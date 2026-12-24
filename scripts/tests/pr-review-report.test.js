@@ -203,7 +203,7 @@ test("trusted canonical run, exact commits, nested repo IDs and missing model cr
   );
   assert.match(
     body,
-    /model review was skipped.*isn't connected to Anthropic yet.*Ask a repository maintainer/i,
+    /### AI review\n\nThis repository isn't connected to Anthropic yet.*Ask a repository maintainer/,
   );
   assert.ok(
     !body.includes("Reviewed head") && !body.includes("Status: skipped"),
@@ -402,10 +402,15 @@ test("all five model areas combine with trusted mechanical output without echoin
   });
   assert.equal(result.status, "posted");
   const body = writes(f)[0].body.body;
-  for (const category of CATEGORIES) assert.ok(body.includes(category));
+  assert.ok(
+    body.indexOf("### Automatic checks") < body.indexOf("### AI review"),
+  );
+  assert.ok(!body.includes("mock-model") && !body.includes("Head:"));
+  for (const category of CATEGORIES)
+    assert.ok(result.diagnostics[0].includes(category));
   assert.ok(!body.includes("execute a private command"));
   assert.match(body, /Checked 1 skill/);
-  assert.match(body, /Status: completed/);
+  assert.match(body, /didn't find anything to suggest/);
 });
 
 test("snapshot symlinks and oversized bodies are data omissions, not executed or silently clean", async () => {
@@ -448,7 +453,7 @@ test("unexpected model or renderer failure preserves computed mechanical finding
     assert.equal(result.status, "posted");
     const body = writes(f)[0].body.body;
     assert.match(body, /Name|name/);
-    assert.match(body, /Status: failed/);
+    assert.match(body, /### AI review\n\nThe AI review .*couldn't/);
     assert.ok(
       !body.includes("topsecret") && !body.includes("private provider failure"),
     );
@@ -467,7 +472,13 @@ test("model review details reach the workflow log result but never the PR commen
   });
   const result = await runReport({ ...options(f), review });
   assert.equal(result.status, "posted");
-  assert.deepEqual(result.diagnostics, [
+  // The commit, model and status lead the log instead of the comment.
+  assert.ok(
+    result.diagnostics[0].startsWith(
+      `AI review completed: model mock-model, 1 request(s), head ${HEAD}, base `,
+    ),
+  );
+  assert.deepEqual(result.diagnostics.slice(1), [
     "Model mock-model answered request 1: stop reason end_turn, 10 input and 5 output tokens.",
     "Dropped model finding 2: evidence quote not found at the cited lines.",
   ]);
@@ -484,7 +495,8 @@ test("model review details reach the workflow log result but never the PR commen
       });
     },
   });
-  assert.deepEqual(thrown.diagnostics, [
+  assert.match(thrown.diagnostics[0], /^AI review failed: /);
+  assert.deepEqual(thrown.diagnostics.slice(1), [
     "Model review failed: Error, HTTP 500",
   ]);
   // A report that goes stale before posting still leaves its details in the log.
@@ -499,7 +511,9 @@ test("model review details reach the workflow log result but never the PR commen
     }),
   });
   assert.equal(superseded.status, "skipped");
-  assert.deepEqual(superseded.diagnostics, ["Kept 0 of 0 model finding(s)."]);
+  assert.deepEqual(superseded.diagnostics.slice(1), [
+    "Kept 0 of 0 model finding(s).",
+  ]);
 });
 
 test("a newer bot-owned sticky report cannot be overwritten and legacy bot comments are updated", async () => {

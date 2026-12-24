@@ -438,7 +438,7 @@ test("one bad finding is dropped and noted while the valid findings are kept", a
   const rendered = renderReview(report);
   assert.match(
     rendered,
-    /Left out 2 model findings whose evidence didn't match the files\./,
+    /Left out 2 findings whose evidence didn't check out\./,
   );
   assert.ok(!rendered.includes("Dropped model finding"));
 });
@@ -464,7 +464,8 @@ test("a malformed answer, a long limitation note and repeated categories are han
         limitations: ["x".repeat(501), "Only supplied bodies were inspected."],
       }),
   });
-  assert.equal(lenient.status, "partial");
+  // A limitation the model mentions doesn't make the review incomplete.
+  assert.equal(lenient.status, "completed");
   assert.equal(lenient.findings.length, 1);
   assert.deepEqual(lenient.coverage.assessedCategories, CATEGORIES);
   assert.deepEqual(lenient.coverage.modelLimitations, [
@@ -593,7 +594,7 @@ test("a slow answer is not retried, but a quick overload error mid-stream is", a
   });
   assert.equal(calls, 1);
   assert.equal(slow.requests, 1);
-  assert.match(slow.reason, /timed out/i);
+  assert.match(slow.reason, /took too long/i);
   assert.match(
     slow.diagnostics.at(-1),
     /^Model review failed after \d+\.\d s: Error: Review request timed out after 0\.0 s\.$/,
@@ -743,7 +744,7 @@ test("a hung transport is aborted within bounded attempts and never yields clean
   });
   assert.equal(report.status, "failed");
   assert.ok(report.requests <= LIMITS.requests);
-  assert.match(report.reason, /timed out/i);
+  assert.match(report.reason, /took too long/i);
   assert.ok(signals.every((signal) => signal.aborted));
 });
 
@@ -771,15 +772,112 @@ test("public reports escape Markdown, mentions, links and comment markers and om
     ],
   };
   const rendered = renderReview(report);
-  assert.ok(rendered.includes(headSha));
-  assert.ok(rendered.includes("claude-sonnet-5-5"));
+  // Commit, model and status belong in the workflow log, not the comment.
+  assert.ok(!rendered.includes(headSha) && !rendered.includes(baseSha));
+  assert.ok(!rendered.includes("claude-sonnet-5-5"));
+  assert.ok(!/Status:|Requests:/.test(rendered));
   assert.ok(!rendered.includes("<!-- hostile marker -->"));
   assert.ok(!rendered.includes("@maintainer"));
   assert.ok(!rendered.includes("https://example.org"));
   assert.ok(!rendered.includes("user@example.org"));
   assert.ok(!rendered.includes("sk-examplecredential123456789"));
   assert.ok(!rendered.includes("A declared local tool."));
-  assert.match(rendered, /does not establish.*human review/i);
+  assert.match(rendered, /doesn't confirm that a skill is safe/);
+});
+
+test("the AI section reads like the automatic checks: grouped, marked and counted", () => {
+  const evidence = (file, startLine, endLine = startLine) => ({
+    file,
+    startLine,
+    endLine,
+  });
+  const base = { basis: "not-applicable", relatedSkills: [] };
+  const report = {
+    status: "completed",
+    coverage: {
+      assessedCategories: CATEGORIES,
+      modelLimitations: ["The `demo` service was not described."],
+    },
+    findings: [
+      {
+        ...base,
+        category: "authoring-quality",
+        priority: "low",
+        summary: "Say `captions`.",
+        suggestion: "Reword it.",
+        evidence: [evidence("draft/SKILL.md", 3)],
+      },
+      {
+        ...base,
+        category: "requirements-completeness",
+        priority: "medium",
+        summary: "Add `magick`.",
+        suggestion: "List it.",
+        evidence: [
+          evidence("draft/SKILL.md", 9, 11),
+          evidence("draft/SKILL.md", 145),
+          evidence("other/run.sh", 22),
+        ],
+      },
+    ],
+  };
+  const rendered = renderReview(report);
+  assert.ok(
+    rendered.includes(
+      [
+        "**draft**",
+        "",
+        "- 🔧 **Requirements:** Add `magick`.",
+        "",
+        "  **Suggested change:** List it.",
+        "",
+        "  **Where:** `SKILL.md` lines 9–11 and line 145, `other/run.sh` line 22",
+        "",
+        "- 💡 **Clarity:** Say `captions`.",
+      ].join("\n"),
+    ),
+  );
+  assert.match(rendered, /AI review: 🔧 1 worth fixing, 💡 1 optional\./);
+  assert.match(rendered, /<details>[\s\S]*`demo` service[\s\S]*<\/details>/);
+  assert.ok(!/incomplete|didn't get to/.test(rendered));
+
+  const clean = { ...report, findings: [] };
+  assert.match(renderReview(clean), /didn't find anything to suggest/);
+  const short = renderReview({
+    ...clean,
+    status: "partial",
+    reason: "The AI review is incomplete.",
+    coverage: { assessedCategories: ["authoring-quality"] },
+  });
+  assert.match(short, /The AI review is incomplete\./);
+  assert.match(short, /didn't get to: .*Safety, Requirements/);
+  const failed = renderReview({
+    ...clean,
+    status: "failed",
+    reason: "It didn't run.",
+  });
+  assert.equal(failed, "### AI review\n\nIt didn't run.");
+});
+
+test("code spans are kept, but never at the cost of redaction or escaping", () => {
+  const render = (summary) =>
+    renderReview({
+      status: "completed",
+      coverage: { assessedCategories: CATEGORIES },
+      findings: [{ ...finding(), summary }],
+    });
+  assert.ok(render("Run `a_b --c`.").includes("Run `a_b --c`."));
+  assert.ok(
+    !render("Set password: `hunter2secret` first.").includes("hunter2"),
+  );
+  assert.ok(
+    !render("Use `sk-examplecredential123456789`.").includes("sk-exam"),
+  );
+  assert.ok(!render("Ask `@maintainer`.").includes("@maintainer"));
+  assert.ok(!render("Add `<!-- marker -->` here.").includes("<!--"));
+  assert.ok(
+    render("An odd ` tick and *star*").includes("\\` tick and \\*star\\*"),
+  );
 });
 
 test("catalog context bounds prioritize changed skill definitions and disclose omitted entries", () => {
@@ -838,7 +936,7 @@ test("a description-only comparison cannot be mislabeled as body duplication", a
   entry.basis = "description";
   const tentative = await runReview(snapshot(), { env: FEDERATED, request });
   assert.equal(tentative.status, "completed");
-  assert.match(renderReview(tentative), /Tentative trigger overlap/);
+  assert.match(renderReview(tentative), /Possible overlap with another skill/);
 });
 
 test("file omissions and model limitations produce partial status while preserving valid findings", async () => {
@@ -866,7 +964,7 @@ test("file omissions and model limitations produce partial status while preservi
   assert.ok(!("quote" in report.findings[0].evidence[0]));
   // The comment says the review is incomplete; which files goes in the log.
   const rendered = renderReview(report);
-  assert.match(rendered, /This review is incomplete.*workflow log/);
+  assert.match(rendered, /The AI review is incomplete.*workflow log/);
   assert.ok(!/omission/i.test(rendered) && !rendered.includes("large.md"));
   assert.ok(
     report.diagnostics.includes(

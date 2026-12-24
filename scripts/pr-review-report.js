@@ -13,6 +13,7 @@ const {
 const {
   runReview,
   renderReview,
+  describeReview,
   describeError,
   DEFAULT_MODEL,
   LIMITS,
@@ -653,22 +654,16 @@ function heading(context) {
 function renderNoSkills(context) {
   return [...heading(context), NO_SKILLS].join("\n");
 }
-function renderModel(report) {
-  // A skipped review gets one line; its full status block adds nothing for the reader.
-  if (report?.status === "skipped")
-    return `The automated model review was skipped, so this comment only covers the checks above. Reason: ${display(report.reason || "not given.")}`;
-  return renderReview(report);
-}
 function renderCombined(context, mechanical, report) {
   let modelSection;
   try {
-    modelSection = renderModel(report);
+    modelSection = renderReview(report);
   } catch {
     modelSection = renderReview(
       unavailableReport(
         context,
         report?.model,
-        "Advisory model rendering unavailable; no completed model review is claimed.",
+        "The AI review's answer couldn't be shown.",
       ),
     );
   }
@@ -678,6 +673,8 @@ function renderCombined(context, mechanical, report) {
     `Here's some automatic feedback on the skills this pull request changes, based on Anthropic's [best practices for writing skills](${rubric}). These tips help AI agents find and use your skill well. Nothing here stops your pull request from merging, and a person should still review it.`,
     "",
     "🔧 marks something worth fixing, 💡 marks an optional improvement, and ✅ means a skill looks good.",
+    "",
+    "### Automatic checks",
     "",
     mechanical,
     "",
@@ -766,7 +763,7 @@ async function runReport(options) {
       report = unavailableReport(
         context,
         options.reviewOptions?.model,
-        "Snapshot or mechanical review unavailable; no completed model review is claimed.",
+        "The AI review didn't run because this pull request's files couldn't be read.",
       );
       report.diagnostics = [
         `Snapshot or mechanical review failed: ${error.reviewSafe ? String(error.message).slice(0, 300) : describeError(error)}`,
@@ -797,16 +794,18 @@ async function runReport(options) {
         report = unavailableReport(
           context,
           options.reviewOptions?.model,
-          "Advisory model service unavailable; no completed model review is claimed.",
+          "The AI review couldn't run this time.",
         );
         report.diagnostics = [`Model review failed: ${describeError(error)}`];
       }
     }
     // Workflow-log lines only; renderCombined never reads them.
-    if (Array.isArray(report?.diagnostics))
-      diagnostics = report.diagnostics
+    diagnostics = [
+      describeReview(report),
+      ...(Array.isArray(report?.diagnostics) ? report.diagnostics : [])
         .filter((line) => typeof line === "string")
-        .slice(0, 40);
+        .slice(0, 40),
+    ];
     const body = renderCombined(context, mechanical.text, report);
     return {
       status: await publish(options.api, context, body),
