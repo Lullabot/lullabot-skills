@@ -112,10 +112,11 @@ function describeError(error) {
   return message ? `${parts.join(", ")}: ${message}` : parts.join(", ");
 }
 
+const LOG_DETAILS =
+  'A repository maintainer can find the details in the "Skill advisory report" workflow log.';
+
 /** Plain-language PR comment reason for a failed review; details go to the workflow log. */
 function failureReason(error) {
-  const details =
-    'A repository maintainer can find the details in the "Skill advisory report" workflow log.';
   if (
     error?.code === "REVIEW_TIMEOUT" ||
     error?.name === "APIConnectionTimeoutError"
@@ -125,10 +126,10 @@ function failureReason(error) {
     ["WorkloadIdentityError", "CredentialsError"].includes(error?.name) ||
     [401, 403].includes(error?.status)
   )
-    return `The AI review couldn't sign in to Anthropic, so it didn't run. ${details}`;
+    return `The AI review couldn't sign in to Anthropic, so it didn't run. ${LOG_DETAILS}`;
   if (Number.isInteger(error?.status))
-    return `Anthropic returned an error, so the AI review didn't run. ${details}`;
-  return `The AI review's answer couldn't be checked, so no findings are shown. ${details}`;
+    return `Anthropic returned an error, so the AI review didn't run. ${LOG_DETAILS}`;
+  return `The AI review's answer couldn't be checked, so no findings are shown. ${LOG_DETAILS}`;
 }
 function meaningfulWords(value) {
   const ignored = new Set([
@@ -466,7 +467,7 @@ function trustedInstructions() {
     `semantic-portability: identify operational dependence on an agent's tools, paths, or invocation syntax beyond deterministic patterns. Distinguish runtime dependence from vendor discussion, optional integrations, installation examples, and quotes.\n` +
     `authoring-quality: apply the trusted authoring rubric to useful triggers, contradictions, progressive disclosure, conciseness, examples, terminology, command intent, and embedded implementations that belong in companion files. Avoid style preferences without a usability issue.\n` +
     `Return at most ${LIMITS.findings} concise prioritized findings. Each needs exact supporting quotes and source line ranges (at most 20 lines), a summary, and a correction. Keep each summary and correction under 500 characters and each quote under 300 characters, with 1 to 6 evidence locations and at most 3 related skills; a finding that breaks these limits or quotes text that isn't at its line range is dropped. Do not copy suspected private values into summaries or suggestions; evidence is validated but not reproduced in the public report. The first evidence location must be in a full supplied file from a changed skill. A body duplication finding needs evidence after frontmatter closure in every compared SKILL.md; descriptions alone only support tentative trigger overlap. For duplication, include relatedSkills and basis body or description; other findings use not-applicable and no relatedSkills.\n` +
-    `Describe limitations honestly, including omitted bodies. Empty findings do not establish a clean or approved submission.\n\nTRUSTED PUBLIC POLICY SUMMARY:\n${policy}\n\nTRUSTED AUTHORING RUBRIC:\n${rubric}`
+    `Describe limitations honestly, including omitted files from a changed skill. Don't list other skills supplied by description only as a limitation; that is expected. Empty findings do not establish a clean or approved submission.\n\nTRUSTED PUBLIC POLICY SUMMARY:\n${policy}\n\nTRUSTED AUTHORING RUBRIC:\n${rubric}`
   );
 }
 
@@ -863,6 +864,16 @@ async function runReview(snapshot, options = {}) {
       report.diagnostics.push(
         `Dropped ${output.droppedLimitations} model limitation note(s) that were empty, too long, or past the first 12.`,
       );
+    // The comment leaves these out; the log keeps them for maintainers.
+    const { omissions } = material.coverage;
+    for (const { path: file, reason } of omissions.slice(0, 10))
+      report.diagnostics.push(
+        `Not fully supplied to the model: ${logSafe(file, 240)}: ${logSafe(reason)}`,
+      );
+    if (omissions.length > 10)
+      report.diagnostics.push(
+        `${omissions.length - 10} more file(s) were not fully supplied to the model.`,
+      );
     report.diagnostics.push(
       `Kept ${output.findings.length} of ${output.findings.length + output.dropped.length} model finding(s).`,
     );
@@ -875,7 +886,7 @@ async function runReview(snapshot, options = {}) {
         : "completed";
     report.reason =
       report.status === "partial"
-        ? "Review coverage is incomplete; inspect the reported omissions and limitations."
+        ? `This review is incomplete, so it may have missed something. ${LOG_DETAILS}`
         : "Review completed within the documented scope; all findings remain advisory.";
     return report;
   } catch (error) {
@@ -950,18 +961,6 @@ function renderReview(report) {
           .join(", ")}.`,
       );
   }
-  const omissions = coverage.omissions || [];
-  if (omissions.length)
-    lines.push(
-      "",
-      `Coverage omissions (${omissions.length}):`,
-      ...omissions
-        .slice(0, 20)
-        .map((item) => `- ${safeText(item.path)}: ${safeText(item.reason)}`),
-      ...(omissions.length > 20
-        ? ["- Additional omissions are recorded in the JSON report."]
-        : []),
-    );
   if (coverage.modelLimitations?.length)
     lines.push(
       "",

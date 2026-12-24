@@ -864,6 +864,32 @@ test("file omissions and model limitations produce partial status while preservi
     ),
   );
   assert.ok(!("quote" in report.findings[0].evidence[0]));
+  // The comment says the review is incomplete; which files goes in the log.
+  const rendered = renderReview(report);
+  assert.match(rendered, /This review is incomplete.*workflow log/);
+  assert.ok(!/omission/i.test(rendered) && !rendered.includes("large.md"));
+  assert.ok(
+    report.diagnostics.includes(
+      "Not fully supplied to the model: draft/references/large.md: File exceeds full-body size limit; body omitted.",
+    ),
+  );
+});
+
+test("a long list of omitted files is capped in the workflow log", async () => {
+  const input = snapshot();
+  input.omissions = Array.from({ length: 12 }, (_, index) => ({
+    path: `draft/references/image${index}.png`,
+    reason: "Binary or unsupported companion omitted.",
+  }));
+  const report = await runReview(input, {
+    env: FEDERATED,
+    request: async () => response(),
+  });
+  const logged = report.diagnostics.filter((line) =>
+    /not fully supplied to the model/i.test(line),
+  );
+  assert.equal(logged.length, 11);
+  assert.match(logged.at(-1), /^2 more file/);
 });
 
 test("a distinct specialization can be compared without forcing a duplication finding", async () => {
