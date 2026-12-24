@@ -1042,7 +1042,7 @@ function renderReview(report) {
   lines.push(
     "",
     findings.length
-      ? `AI review summary: 🔧 ${findings.length - optional} worth fixing, 💡 ${optional} optional.`
+      ? `*AI review summary:* 🔧 ${findings.length - optional} worth fixing, 💡 ${optional} optional.`
       : "The AI review didn't find anything to suggest.",
   );
   if (coverage.modelLimitations?.length)

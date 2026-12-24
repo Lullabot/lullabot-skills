@@ -199,7 +199,7 @@ test("trusted canonical run, exact commits, nested repo IDs and missing model cr
   );
   assert.match(
     body,
-    /### Quick checks\n\n\*\*draft\*\*\n\n[\s\S]*\nQuick checks summary: 🔧 \d+ worth fixing, 💡 \d+ optional\.\n\n### AI review/,
+    /### Quick checks\n\n\*\*draft\*\*\n\n[\s\S]*\n\*Quick checks summary:\* 🔧 \d+ worth fixing, 💡 \d+ optional\.\n\n### AI review/,
   );
   assert.match(
     body,
@@ -216,7 +216,7 @@ test("a real fork with empty workflow pull_requests recovers only its exact-head
   assert.ok(
     f.state.calls.some((call) => call.url.includes(`/commits/${HEAD}/pulls`)),
   );
-  assert.match(writes(f)[0].body.body, /Quick checks summary: 🔧 \d/);
+  assert.match(writes(f)[0].body.body, /\*Quick checks summary:\* 🔧 \d/);
 });
 
 test("fork admin attestation absent fails closed even for completed successful runs", async () => {
@@ -407,7 +407,7 @@ test("all five model areas combine with trusted mechanical output without echoin
   for (const category of CATEGORIES)
     assert.ok(result.diagnostics[0].includes(category));
   assert.ok(!body.includes("execute a private command"));
-  assert.match(body, /Quick checks summary: 🔧 \d/);
+  assert.match(body, /\*Quick checks summary:\* 🔧 \d/);
   assert.match(body, /didn't find anything to suggest/);
 });
 
@@ -603,7 +603,7 @@ test("quick checks list what's worth fixing before optional improvements", async
   assert.ok(body.indexOf("1. 🔧 SKILL") < body.indexOf("2. 💡"));
   assert.match(
     body,
-    /Quick checks summary: 🔧 1 worth fixing, 💡 2 optional\./,
+    /\*Quick checks summary:\* 🔧 1 worth fixing, 💡 2 optional\./,
   );
 });
 
