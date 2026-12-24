@@ -576,14 +576,14 @@ function quickChecks(results, stale) {
   const counts = { issue: 0, suggest: 0 };
   const add = (title, findings) => {
     lines.push(`**${display(title)}**`, "");
-    if (!findings.length) lines.push("- ✅ Looks good!");
+    if (!findings.length) lines.push("✅ Looks good!");
     // Worth fixing first, as in the AI review.
     const ordered = ["issue", "suggest"].flatMap((level) =>
       findings.filter((finding) => finding.severity === level),
     );
-    for (const { severity, msg } of ordered) {
+    for (const [index, { severity, msg }] of ordered.entries()) {
       counts[severity]++;
-      lines.push(`- ${marker(severity)} ${display(msg)}`);
+      lines.push(`${index + 1}. ${marker(severity)} ${display(msg)}`);
     }
     lines.push("");
   };

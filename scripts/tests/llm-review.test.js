@@ -827,19 +827,30 @@ test("the AI section reads like the quick checks: grouped, marked and counted", 
       [
         "**draft**",
         "",
-        "- 🔧 **Requirements:** Add `magick`.",
+        "1. 🔧 **Requirements:** Add `magick`.",
         "",
-        "  **Suggested change:** List it.",
+        "   **Suggested change:** List it.",
         "",
-        "  **Where:** `SKILL.md` lines 9–11 and line 145, `other/run.sh` line 22",
+        "   **Where:** `SKILL.md` lines 9–11 and line 145, `other/run.sh` line 22",
         "",
-        "- 💡 **Clarity:** Say `captions`.",
+        "2. 💡 **Clarity:** Say `captions`.",
       ].join("\n"),
     ),
   );
   assert.match(rendered, /AI review: 🔧 1 worth fixing, 💡 1 optional\./);
   assert.match(rendered, /<details>[\s\S]*`demo` service[\s\S]*<\/details>/);
   assert.ok(!/incomplete|didn't get to/.test(rendered));
+
+  // Numbers restart for each skill, and "10. " needs a deeper indent.
+  const many = renderReview({
+    ...report,
+    findings: [
+      ...Array(10).fill(report.findings[0]),
+      { ...report.findings[0], evidence: [evidence("zeta/SKILL.md", 3)] },
+    ],
+  });
+  assert.match(many, /\n10\. 💡 .*\n\n {4}\*\*Suggested change/);
+  assert.match(many, /\*\*zeta\*\*\n\n1\. 💡/);
 
   const clean = { ...report, findings: [] };
   assert.match(renderReview(clean), /didn't find anything to suggest/);

@@ -1017,18 +1017,22 @@ function renderReview(report) {
   const skillOf = (finding) => finding.evidence[0].file.split("/")[0];
   for (const skill of [...new Set(findings.map(skillOf))].sort()) {
     lines.push("", `**${safeText(skill)}**`);
-    for (const finding of findings.filter((item) => skillOf(item) === skill)) {
+    const own = findings.filter((item) => skillOf(item) === skill);
+    for (const [index, finding] of own.entries()) {
+      const number = `${index + 1}. `;
+      // Markdown keeps a paragraph in its list item only at this indent.
+      const indent = " ".repeat(number.length);
       const label =
         finding.basis === "description"
           ? "Possible overlap with another skill"
           : CATEGORY_LABELS[finding.category];
       lines.push(
         "",
-        `- ${findingMarker(finding)} **${label}:** ${proseText(finding.summary)}`,
+        `${number}${findingMarker(finding)} **${label}:** ${proseText(finding.summary)}`,
         "",
-        `  **Suggested change:** ${proseText(finding.suggestion)}`,
+        `${indent}**Suggested change:** ${proseText(finding.suggestion)}`,
         "",
-        `  **Where:** ${locationText(finding.evidence, skill)}`,
+        `${indent}**Where:** ${locationText(finding.evidence, skill)}`,
       );
     }
   }

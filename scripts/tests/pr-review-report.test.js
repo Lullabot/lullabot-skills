@@ -199,7 +199,7 @@ test("trusted canonical run, exact commits, nested repo IDs and missing model cr
   );
   assert.match(
     body,
-    /### Quick checks\n\n\*\*draft\*\*\n\n- [\s\S]*\nQuick checks: 🔧 \d+ worth fixing, 💡 \d+ optional\.\n\n### AI review/,
+    /### Quick checks\n\n\*\*draft\*\*\n\n[\s\S]*\nQuick checks: 🔧 \d+ worth fixing, 💡 \d+ optional\.\n\n### AI review/,
   );
   assert.match(
     body,
@@ -588,7 +588,7 @@ test("submitted text in the quick checks is escaped and redacted", async () => {
   assert.equal((await runReport(options(f))).status, "posted");
   const body = writes(f)[0].body.body;
   assert.ok(body.includes('name "a\\`&lt;b&gt;\\*\\*x\\*\\*"'));
-  assert.match(body, /- 🔧 SKILL\.md links to missing local reference/);
+  assert.match(body, /\n\d\. 🔧 SKILL\.md links to missing local reference/);
   assert.ok(!body.includes("www.example.org") && !body.includes("@someone"));
   assert.ok(!body.includes("```"));
 });
@@ -599,15 +599,15 @@ test("quick checks list what's worth fixing before optional improvements", async
     "---\nname: draft\ndescription: Makes reports.\n---\n[a](missing.md)\n";
   await runReport(options(f));
   const body = writes(f)[0].body.body;
-  assert.ok(body.includes("💡 description"));
-  assert.ok(body.indexOf("- 🔧 SKILL") < body.indexOf("- 💡"));
+  assert.ok(body.includes("1. 🔧 SKILL"));
+  assert.ok(body.indexOf("1. 🔧 SKILL") < body.indexOf("2. 💡"));
   assert.match(body, /Quick checks: 🔧 1 worth fixing, 💡 2 optional\./);
 });
 
 test("a skill with no quick-check findings looks good, and a large one can't be mistaken for it", async () => {
   const f = fixture();
   assert.equal((await runReport(options(f))).status, "posted");
-  assert.ok(writes(f)[0].body.body.includes("**draft**\n\n- ✅ Looks good!\n"));
+  assert.ok(writes(f)[0].body.body.includes("**draft**\n\n✅ Looks good!\n"));
   const large = fixture();
   large.state.blobText += "x".repeat(33_000);
   assert.equal((await runReport(options(large))).status, "posted");
