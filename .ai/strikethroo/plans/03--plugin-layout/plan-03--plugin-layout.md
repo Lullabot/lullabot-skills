@@ -414,3 +414,42 @@ Later work builds on this layout:
 - **Change log:**
   - 2026-12-18: Plan created.
   - 2026-12-24: Rebased onto `main` (`d237732`). Reviewed the plan against #56. Added the private repository as a future step, corrected what a plugin without `version` means for updates, added the plugin `bin/` check, stated that `skills/` isn't in any marketplace, and added the Prettier check and open PR #86.
+  - 2026-12-24: Generated tasks and the execution blueprint.
+
+## Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Move skills into skills/] --> 003[Task 003: Shared resolver and validation]
+    001 --> 005[Task 005: Docs]
+    003 --> 004[Task 004: AI review and PR report]
+    003 --> 005
+    002[Task 002: prompt_library generator]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Move the skills and prepare the site
+**Parallel Tasks:**
+- Task 001: Move all 27 skills into `skills/`
+- Task 002: Teach the prompt_library generator every skill layout
+
+### Phase 2: Shared discovery and validation
+**Parallel Tasks:**
+- Task 003: Add the shared skill resolver and layout validation (depends on: 001)
+
+### Phase 3: Reviews and documentation
+**Parallel Tasks:**
+- Task 004: Use the resolver in the AI review and PR report (depends on: 003)
+- Task 005: Document the layout, install methods and migration (depends on: 001, 003)
+
+### Post-phase Actions
+
+The checks fail on the moved tree between phase 1 and phase 2, because the move is a rename-only commit. The branch is squash-merged, so `main` never has that state.
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5
