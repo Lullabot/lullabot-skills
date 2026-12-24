@@ -17,6 +17,14 @@ const CATEGORIES = [
   "semantic-portability",
   "authoring-quality",
 ];
+// How the PR comment names each category.
+const CATEGORY_LABELS = Object.freeze({
+  "duplicate-overlap": "Overlap with another skill",
+  "safety-consistency": "Safety",
+  "requirements-completeness": "Requirements",
+  "semantic-portability": "Works with any agent",
+  "authoring-quality": "Clarity",
+});
 // A high-effort review of up to ~45k input tokens can take minutes, so one
 // attempt may use the whole five minutes. pr-review-report.js leaves room for it.
 const LIMITS = Object.freeze({
@@ -26,6 +34,9 @@ const LIMITS = Object.freeze({
   files: 100,
   catalog: 100,
   candidates: 6,
+  // Distinct description words a skill must share with the changed skills
+  // before its full SKILL.md is sent for comparison.
+  candidateScore: 8,
   descriptionChars: 1024,
   outputTokens: 16_000,
   requests: 2,
@@ -109,23 +120,24 @@ function describeError(error) {
   return message ? `${parts.join(", ")}: ${message}` : parts.join(", ");
 }
 
+const LOG_DETAILS =
+  'A repository maintainer can find the details in the "Skill advisory report" workflow log.';
+
 /** Plain-language PR comment reason for a failed review; details go to the workflow log. */
 function failureReason(error) {
-  const details =
-    'A repository maintainer can find the details in the "Skill advisory report" workflow log.';
   if (
     error?.code === "REVIEW_TIMEOUT" ||
     error?.name === "APIConnectionTimeoutError"
   )
-    return "Advisory API request timed out; no model review is claimed.";
+    return `The AI review took too long to answer, so it was stopped and no findings are shown. ${LOG_DETAILS}`;
   if (
     ["WorkloadIdentityError", "CredentialsError"].includes(error?.name) ||
     [401, 403].includes(error?.status)
   )
-    return `The AI review couldn't sign in to Anthropic, so it didn't run. ${details}`;
+    return `The AI review couldn't sign in to Anthropic, so it didn't run. ${LOG_DETAILS}`;
   if (Number.isInteger(error?.status))
-    return `Anthropic returned an error, so the AI review didn't run. ${details}`;
-  return `The AI review's answer couldn't be checked, so no findings are shown. ${details}`;
+    return `Anthropic returned an error, so the AI review didn't run. ${LOG_DETAILS}`;
+  return `The AI review's answer couldn't be checked, so no findings are shown. ${LOG_DETAILS}`;
 }
 function meaningfulWords(value) {
   const ignored = new Set([
@@ -299,7 +311,7 @@ function buildReviewMaterial(snapshot, options = {}) {
         changedWords.has(word),
       ).length,
     }))
-    .filter((entry) => entry.score > 0)
+    .filter((entry) => entry.score >= LIMITS.candidateScore)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   const maxCandidates = Math.min(
     options.candidates ?? LIMITS.candidates,
@@ -463,7 +475,8 @@ function trustedInstructions() {
     `semantic-portability: identify operational dependence on an agent's tools, paths, or invocation syntax beyond deterministic patterns. Distinguish runtime dependence from vendor discussion, optional integrations, installation examples, and quotes.\n` +
     `authoring-quality: apply the trusted authoring rubric to useful triggers, contradictions, progressive disclosure, conciseness, examples, terminology, command intent, and embedded implementations that belong in companion files. Avoid style preferences without a usability issue.\n` +
     `Return at most ${LIMITS.findings} concise prioritized findings. Each needs exact supporting quotes and source line ranges (at most 20 lines), a summary, and a correction. Keep each summary and correction under 500 characters and each quote under 300 characters, with 1 to 6 evidence locations and at most 3 related skills; a finding that breaks these limits or quotes text that isn't at its line range is dropped. Do not copy suspected private values into summaries or suggestions; evidence is validated but not reproduced in the public report. The first evidence location must be in a full supplied file from a changed skill. A body duplication finding needs evidence after frontmatter closure in every compared SKILL.md; descriptions alone only support tentative trigger overlap. For duplication, include relatedSkills and basis body or description; other findings use not-applicable and no relatedSkills.\n` +
-    `Describe limitations honestly, including omitted bodies. Empty findings do not establish a clean or approved submission.\n\nTRUSTED PUBLIC POLICY SUMMARY:\n${policy}\n\nTRUSTED AUTHORING RUBRIC:\n${rubric}`
+    `Write each summary and correction in plain, friendly language for the skill's author. In the summary, say what is wrong and why it matters; in the correction, say what to change. Don't open with the category or priority, which are shown separately. Put file names, commands and code in single backticks and use no other Markdown.\n` +
+    `Describe limitations honestly, including omitted files from a changed skill. Leave out general caveats, such as not running the code. Don't list other skills supplied by description only as a limitation; that is expected. Empty findings do not establish a clean or approved submission.\n\nTRUSTED PUBLIC POLICY SUMMARY:\n${policy}\n\nTRUSTED AUTHORING RUBRIC:\n${rubric}`
   );
 }
 
@@ -777,7 +790,8 @@ async function runReview(snapshot, options = {}) {
       return {
         ...report,
         status: "skipped",
-        reason: "No changed public skills available for model review.",
+        reason:
+          "The AI review didn't run because it couldn't find a skill to read in this pull request.",
       };
     const system = trustedInstructions();
     const content = JSON.stringify(material);
@@ -785,7 +799,7 @@ async function runReview(snapshot, options = {}) {
       return {
         ...report,
         reason:
-          "Bounded model context unavailable; review material exceeds its limit.",
+          "The changed skills are too large for the AI review to read at once, so it didn't run.",
       };
     const payload = {
       model,
@@ -835,8 +849,8 @@ async function runReview(snapshot, options = {}) {
         ...report,
         reason:
           result?.stop_reason === "refusal"
-            ? "Model refused the review; no validated findings available."
-            : "Model response was interrupted or incomplete; no validated findings available.",
+            ? "The AI model declined to review this pull request, so no findings are shown."
+            : "The AI review's answer was cut off, so no findings are shown.",
       };
     const texts = result.content
       .filter((block) => block.type === "text")
@@ -860,20 +874,29 @@ async function runReview(snapshot, options = {}) {
       report.diagnostics.push(
         `Dropped ${output.droppedLimitations} model limitation note(s) that were empty, too long, or past the first 12.`,
       );
+    // The comment only says the review is incomplete; the log says why.
+    const { omissions } = material.coverage;
+    for (const { path: file, reason } of omissions.slice(0, 10))
+      report.diagnostics.push(
+        `Not fully supplied to the model: ${logSafe(file, 240)}: ${logSafe(reason)}`,
+      );
+    if (omissions.length > 10)
+      report.diagnostics.push(
+        `${omissions.length - 10} more file(s) were not fully supplied to the model.`,
+      );
     report.diagnostics.push(
       `Kept ${output.findings.length} of ${output.findings.length + output.dropped.length} model finding(s).`,
     );
     report.status =
       output.dropped.length ||
       material.coverage.omissions.length ||
-      output.limitations.length ||
       output.assessedCategories.length !== CATEGORIES.length
         ? "partial"
         : "completed";
     report.reason =
       report.status === "partial"
-        ? "Review coverage is incomplete; inspect the reported omissions and limitations."
-        : "Review completed within the documented scope; all findings remain advisory.";
+        ? `The AI review is incomplete, so it may have missed something. ${LOG_DETAILS}`
+        : "The AI review is complete.";
     return report;
   } catch (error) {
     // Request failures say how long the request ran; later failures, such as an unreadable answer, don't.
@@ -889,11 +912,11 @@ async function runReview(snapshot, options = {}) {
   }
 }
 
-// Escape presentation markup and omit obvious private literals. This is not a
+// Omit obvious private literals, links and mentions. This is not a
 // private-information detector; author review is still required before submission.
-function safeText(value) {
+function redactText(value) {
   return String(value ?? "")
-    .replace(/https?:\/\/\S+/gi, "[link omitted]")
+    .replace(/(?:https?:\/\/|\bwww\.)\S+/gi, "[link omitted]")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email omitted]")
     .replace(
       /\b(?:sk-|gh[opsu]_|github_pat_)[A-Za-z0-9_-]{12,}\b/g,
@@ -904,70 +927,150 @@ function safeText(value) {
       "[private value omitted]",
     )
     .replace(/@/g, "[at]")
-    .replace(/[\r\n]+/g, " ")
+    .replace(/[\r\n]+/g, " ");
+}
+function escapeMarkup(text) {
+  return text
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/[\\`*_{}\[\]()#!|]/g, "\\$&");
 }
+/** Redacted text with all presentation markup escaped. */
+function safeText(value) {
+  return escapeMarkup(redactText(value));
+}
+/**
+ * Like safeText, but keeps simple `code` spans. The whole text is redacted
+ * before it is split, so a value inside a span is still caught.
+ */
+function proseText(value) {
+  return redactText(value)
+    .split(/(`[^`<>&]{1,120}`)/)
+    .map((part, index) => (index % 2 ? part : escapeMarkup(part)))
+    .join("");
+}
 
-/** Render one bounded advisory section; the trusted reporter adds provenance links. */
+/** "`SKILL.md` lines 9–11 and line 145, `scripts/run.sh` line 22", relative to the skill. */
+function locationText(evidence, skill) {
+  const files = new Map();
+  for (const { file, startLine, endLine } of evidence) {
+    const lines =
+      endLine !== startLine
+        ? `lines ${startLine}–${endLine}`
+        : `line ${startLine}`;
+    const seen = files.get(file) || [];
+    if (!seen.includes(lines)) files.set(file, [...seen, lines]);
+  }
+  return [...files]
+    .map(([file, lines]) => {
+      const shown = file.startsWith(`${skill}/`)
+        ? file.slice(skill.length + 1)
+        : file;
+      return `${proseText(`\`${shown}\``)} ${lines.join(" and ")}`;
+    })
+    .join(", ");
+}
+
+/** Same severities as the quick checks: worth fixing, or optional. */
+function findingMarker(finding) {
+  return finding.priority === "low" ? "💡" : "🔧";
+}
+
+/**
+ * Render the PR comment's AI section, in the style of review-skill.js's report.
+ * The commit, model and coverage go to the workflow log through describeReview.
+ */
 function renderReview(report) {
+  const heading = ["### AI review", ""];
+  if (!["completed", "partial"].includes(report.status))
+    return [
+      ...heading,
+      safeText(report.reason || "The AI review couldn't run this time."),
+    ].join("\n");
   const coverage = report.coverage || {};
   const lines = [
-    "### Automated model review — advisory",
-    "",
-    `Status: ${safeText(report.status)}. Model: ${safeText(report.model)}. Requests: ${report.requests || 0}.`,
-    `Head: ${safeText(report.headSha)}. Base: ${safeText(report.baseSha)}.`,
-    "",
-    safeText(report.reason),
-    "",
-    `Assessed categories: ${(coverage.assessedCategories || []).map(safeText).join(", ") || "none"}.`,
-    `Supplied ${coverage.suppliedPaths?.length || 0} paths; ${coverage.descriptionOnlySkills?.length || 0} catalog skills had descriptions only.`,
-    ...(coverage.droppedFindings > 0
-      ? [
-          `Left out ${coverage.droppedFindings} model finding${coverage.droppedFindings === 1 ? "" : "s"} whose evidence didn't match the files.`,
-        ]
-      : []),
-    "This report does not establish compliance, absence of private information, runtime behavior, tool approval, or completed human review.",
+    ...heading,
+    "An AI model also read the changed skills, looking for things the quick checks can't catch. It can be wrong, so use your judgment. It doesn't confirm that a skill is safe or follows policy.",
   ];
-  for (const finding of (report.findings || []).slice(0, LIMITS.findings)) {
-    const location = finding.evidence[0];
-    const label =
-      finding.basis === "description" ? "Tentative trigger overlap: " : "";
+  if (report.status === "partial") lines.push("", safeText(report.reason));
+  const missed = CATEGORIES.filter(
+    (category) => !coverage.assessedCategories.includes(category),
+  );
+  if (missed.length)
     lines.push(
       "",
-      `- ${safeText(finding.priority)} · ${safeText(finding.category)} · ${safeText(location.file)}:${location.startLine}${location.endLine !== location.startLine ? `–${location.endLine}` : ""}: ${label}${safeText(finding.summary)} Correction: ${safeText(finding.suggestion)}`,
+      `It didn't get to: ${missed.map((category) => CATEGORY_LABELS[category]).join(", ")}.`,
     );
-    if (finding.evidence.length > 1)
+  if (coverage.droppedFindings > 0)
+    lines.push(
+      "",
+      `Left out ${coverage.droppedFindings} finding${coverage.droppedFindings === 1 ? "" : "s"} whose evidence didn't check out.`,
+    );
+
+  const priorities = ["high", "medium", "low"];
+  const findings = (report.findings || [])
+    .slice(0, LIMITS.findings)
+    .sort(
+      (a, b) => priorities.indexOf(a.priority) - priorities.indexOf(b.priority),
+    );
+  const skillOf = (finding) => finding.evidence[0].file.split("/")[0];
+  for (const skill of [...new Set(findings.map(skillOf))].sort()) {
+    lines.push("", `**${safeText(skill)}**`);
+    const own = findings.filter((item) => skillOf(item) === skill);
+    for (const [index, finding] of own.entries()) {
+      const number = `${index + 1}. `;
+      // Markdown keeps a paragraph in its list item only at this indent.
+      const indent = " ".repeat(number.length);
+      const label =
+        finding.basis === "description"
+          ? "Possible overlap with another skill"
+          : CATEGORY_LABELS[finding.category];
       lines.push(
-        `  Additional evidence: ${finding.evidence
-          .slice(1)
-          .map((item) => `${safeText(item.file)}:${item.startLine}`)
-          .join(", ")}.`,
+        "",
+        `${number}${findingMarker(finding)} **${label}:** ${proseText(finding.summary)}`,
+        "",
+        `${indent}**Suggested change:** ${proseText(finding.suggestion)}`,
+        "",
+        `${indent}**Where:** ${locationText(finding.evidence, skill)}`,
       );
+    }
   }
-  const omissions = coverage.omissions || [];
-  if (omissions.length)
-    lines.push(
-      "",
-      `Coverage omissions (${omissions.length}):`,
-      ...omissions
-        .slice(0, 20)
-        .map((item) => `- ${safeText(item.path)}: ${safeText(item.reason)}`),
-      ...(omissions.length > 20
-        ? ["- Additional omissions are recorded in the JSON report."]
-        : []),
-    );
+  const optional = findings.filter(
+    (finding) => findingMarker(finding) === "💡",
+  ).length;
+  lines.push(
+    "",
+    findings.length
+      ? `*AI review summary:* 🔧 ${findings.length - optional} worth fixing, 💡 ${optional} optional.`
+      : "The AI review didn't find anything to suggest.",
+  );
   if (coverage.modelLimitations?.length)
     lines.push(
       "",
-      "Model-reported limitations:",
+      "<details>",
+      "<summary>What the AI review couldn't check</summary>",
+      "",
       ...coverage.modelLimitations
         .slice(0, 12)
-        .map((item) => `- ${safeText(item)}`),
+        .map((item) => `- ${proseText(item)}`),
+      "",
+      "</details>",
     );
   return lines.join("\n");
+}
+
+/** One workflow-log line with the review details the PR comment leaves out. */
+function describeReview(report) {
+  const coverage = report?.coverage || {};
+  const count = (value) => (Array.isArray(value) ? value.length : 0);
+  const assessed = Array.isArray(coverage.assessedCategories)
+    ? coverage.assessedCategories.join(", ")
+    : "";
+  return logSafe(
+    `AI review ${report?.status || "unavailable"}: model ${report?.model || "unknown"}, ${Number(report?.requests) || 0} request(s), head ${report?.headSha || "unknown"}, base ${report?.baseSha || "unknown"}, ${count(coverage.suppliedPaths)} file(s) supplied, ${count(coverage.descriptionOnlySkills)} skill(s) by description only, assessed: ${assessed || "none"}.`,
+    600,
+  );
 }
 
 async function main(args = process.argv.slice(2)) {
@@ -1028,6 +1131,7 @@ module.exports = {
   validateFindings,
   runReview,
   renderReview,
+  describeReview,
   createClient,
   describeError,
 };

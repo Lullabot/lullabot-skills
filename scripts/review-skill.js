@@ -157,7 +157,7 @@ function reviewSkill(skillName, root = ROOT) {
     ) {
       add(
         SUGGEST,
-        'description does not state *when* to use the skill — add trigger conditions ("Use when…").',
+        'description does not state when to use the skill — add trigger conditions ("Use when…").',
       );
     }
   }
@@ -305,8 +305,7 @@ function checkRubricStaleness() {
   return null;
 }
 
-// Single-code-point emoji render consistently, including inside the PR
-// comment's code block. The comment's intro explains what each one means.
+// Shared by the CLI report and the PR comment, whose intro explains each one.
 function marker(severity) {
   return severity === ISSUE ? "🔧" : "💡";
 }
@@ -324,8 +323,8 @@ function resolveTargets(args, list = listSkillDirs) {
   ];
 }
 
-// Formats review results as the plain-text report the CLI prints and the PR
-// comment shows in a code block.
+// Formats review results as the plain-text report the CLI prints. The PR comment
+// shows the same findings as Markdown (quickChecks in pr-review-report.js).
 function formatResults(results, stale) {
   const lines = [];
   let issueCount = 0;
@@ -372,4 +371,5 @@ module.exports = {
   checkRubricStaleness,
   resolveTargets,
   formatResults,
+  marker,
 };
