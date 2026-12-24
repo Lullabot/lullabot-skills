@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { SKIP_DIRS } = require("./validate-skills.js");
+const { skillOfPath, rubricPath } = require("./validate-skills.js");
 const { TEXT_EXTENSIONS } = require("./check-submissions.js");
 const {
   reviewSkill,
@@ -17,6 +17,8 @@ const {
   describeError,
   DEFAULT_MODEL,
   LIMITS,
+  skillDir,
+  isDefinition,
 } = require("./llm-review.js");
 
 const SOURCE = Object.freeze({
@@ -24,7 +26,6 @@ const SOURCE = Object.freeze({
   path: ".github/workflows/skill-validation.yml",
 });
 const MARKER = "<!-- skill-review-comment -->";
-const RUBRIC_PATH = "reviewing-skills/references/skill-best-practices.md";
 const NO_SKILLS =
   "☕ This pull request doesn't change any skills right now, so there's nothing to check.";
 const MECHANICAL_UNAVAILABLE =
@@ -56,10 +57,7 @@ const validPath = (value) =>
   !/[\\\x00-\x1f\x7f]/.test(value) &&
   !value.startsWith("/") &&
   value.split("/").every((part) => part && part !== "." && part !== "..");
-const publicPath = (value) =>
-  validPath(value) &&
-  value.includes("/") &&
-  !SKIP_DIRS.has(value.split("/")[0]);
+const publicPath = (value) => validPath(value) && skillOfPath(value) !== null;
 function requireCondition(condition, reason) {
   if (!condition) throw Object.assign(new Error(reason), { reviewSafe: true });
 }
@@ -439,7 +437,7 @@ async function collectSnapshot(api, context) {
   const changed = new Set(
     snapshot.changes
       .filter((item) => publicPath(item.path))
-      .map((item) => item.path.split("/")[0]),
+      .map((item) => skillDir(item.path)),
   );
   // Nothing to review: skip fetching the tree and every skill definition.
   if (!changed.size) {
@@ -467,24 +465,20 @@ async function collectSnapshot(api, context) {
     "Head tree coverage unavailable or truncated.",
   );
   const definitions = tree.tree.filter(
-    (item) =>
-      publicPath(item.path) &&
-      item.path.split("/").length === 2 &&
-      item.path.endsWith("/SKILL.md"),
+    (item) => publicPath(item.path) && isDefinition(item.path),
   );
   const companions = tree.tree.filter(
     (item) =>
       publicPath(item.path) &&
-      changed.has(item.path.split("/")[0]) &&
+      changed.has(skillDir(item.path)) &&
       !definitions.includes(item) &&
       item.type !== "tree",
   );
   const wanted = [
     ...definitions.sort(
       (a, b) =>
-        Number(changed.has(b.path.split("/")[0])) -
-          Number(changed.has(a.path.split("/")[0])) ||
-        a.path.localeCompare(b.path),
+        Number(changed.has(skillDir(b.path))) -
+          Number(changed.has(skillDir(a.path))) || a.path.localeCompare(b.path),
     ),
     ...companions.sort((a, b) => a.path.localeCompare(b.path)),
   ];
@@ -611,34 +605,34 @@ function mechanicalReview(snapshot) {
       ...new Set(
         snapshot.changes
           .filter((item) => publicPath(item.path))
-          .map((item) => item.path.split("/")[0]),
+          .map((item) => skillDir(item.path)),
       ),
     ].sort();
-    const supplied = (name) =>
-      snapshot.files.some((file) => file.path === `${name}/SKILL.md`);
+    const supplied = (dir) =>
+      snapshot.files.some((file) => file.path === `${dir}/SKILL.md`);
     const omissions = snapshot.omissions.filter((item) =>
-      changed.includes(item.path.split("/")[0]),
+      changed.includes(skillDir(item.path)),
     );
     const reviewed = changed.filter(supplied);
     // A folder with no SKILL.md at the head (a deleted skill, or not a skill)
     // has nothing to check. One whose SKILL.md was too big to fetch does.
     const unchecked = changed.filter(
-      (name) =>
-        !supplied(name) &&
-        omissions.some((item) => item.path === `${name}/SKILL.md`),
+      (dir) =>
+        !supplied(dir) &&
+        omissions.some((item) => item.path === `${dir}/SKILL.md`),
     );
     if (!reviewed.length && !unchecked.length)
       return { skills: false, text: "" };
-    const results = reviewed.map((name) => ({
-      name,
-      findings: reviewSkill(name, root).findings.slice(0, 30),
+    const results = reviewed.map((dir) => ({
+      name: path.basename(dir),
+      findings: reviewSkill(dir, root).findings.slice(0, 30),
     }));
     const parts = [];
     if (results.length)
       parts.push(quickChecks(results, checkRubricStaleness()));
-    for (const name of unchecked)
+    for (const dir of unchecked)
       parts.push(
-        `Couldn't check ${display(name)}: its SKILL.md is too large, a symlink, or not plain text.`,
+        `Couldn't check ${display(path.basename(dir))}: its SKILL.md is too large, a symlink, or not plain text.`,
       );
     if (omissions.length)
       parts.push(
@@ -680,7 +674,7 @@ function renderCombined(context, mechanical, report) {
       ),
     );
   }
-  const rubric = `https://github.com/${context.repository.full_name}/blob/main/${RUBRIC_PATH}`;
+  const rubric = `https://github.com/${context.repository.full_name}/blob/main/${rubricPath()}`;
   const body = [
     ...heading(context),
     `Here's some automatic feedback on the skills this pull request changes, based on Anthropic's [best practices for writing skills](${rubric}). These tips help AI agents find and use your skill well. Nothing here stops your pull request from merging, and a person should still review it.`,

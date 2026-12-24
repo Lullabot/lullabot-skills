@@ -11,6 +11,7 @@ const { CATEGORIES } = require("../llm-review.js");
 const HEAD = "b".repeat(40),
   BASE = "a".repeat(40);
 const repo = { id: 1, full_name: "example/skills", private: false };
+const DRAFT = "plugins/writing/skills/draft/SKILL.md";
 const text =
   "---\nname: draft\ndescription: Use when drafting public example content.\n---\n## Requirements\nLocal editing.\n## Safety and review\nA human reviews output before sharing.\n";
 function fixture({ fork = false, empty = false } = {}) {
@@ -57,7 +58,8 @@ function fixture({ fork = false, empty = false } = {}) {
     blobText: text,
     treeMode: "100644",
     associated: null,
-    files: [{ filename: "draft/SKILL.md", status: "added" }],
+    tree: [DRAFT],
+    files: [{ filename: DRAFT, status: "added" }],
   };
   const api = {
     async request(method, url, body) {
@@ -109,15 +111,13 @@ function fixture({ fork = false, empty = false } = {}) {
         return {
           sha: "c".repeat(40),
           truncated: false,
-          tree: [
-            {
-              path: "draft/SKILL.md",
-              type: "blob",
-              mode: state.treeMode,
-              sha: "d".repeat(40),
-              size: Buffer.byteLength(state.blobText),
-            },
-          ],
+          tree: state.tree.map((path) => ({
+            path,
+            type: "blob",
+            mode: state.treeMode,
+            sha: "d".repeat(40),
+            size: Buffer.byteLength(state.blobText),
+          })),
         };
       if (
         method === "GET" &&
@@ -190,7 +190,7 @@ test("trusted canonical run, exact commits, nested repo IDs and missing model cr
   assert.match(body, /## Skill best-practice review \(advisory\)/);
   assert.ok(
     body.includes(
-      "[best practices for writing skills](https://github.com/example/skills/blob/main/reviewing-skills/references/skill-best-practices.md)",
+      "[best practices for writing skills](https://github.com/example/skills/blob/main/skills/reviewing-skills/references/skill-best-practices.md)",
     ),
   );
   assert.match(
@@ -578,6 +578,49 @@ test("an earlier comment is replaced with the no-skills note once skill changes 
     body,
     /☕ This pull request doesn't change any skills right now, so there's nothing to check\.$/,
   );
+});
+
+test("a moved skill is checked only at its new folder, and a skill with the same name isn't mixed in", async () => {
+  const f = fixture();
+  f.state.files = [
+    {
+      filename: DRAFT,
+      status: "renamed",
+      previous_filename: "skills/draft/SKILL.md",
+    },
+    { filename: "skills/draft/notes.md", status: "removed" },
+  ];
+  f.state.pr.changed_files = 2;
+  f.state.tree = ["skills/format/SKILL.md", "skills/format/notes.md", DRAFT];
+  let supplied;
+  const review = async (input) =>
+    fakeModel(input, ({ files }) => {
+      supplied = files.map((file) => file.path);
+    });
+  await runReport({ ...options(f), review });
+  assert.deepEqual(supplied, [DRAFT, "skills/format/SKILL.md"]);
+  let body = writes(f)[0].body.body;
+  assert.equal(body.split("**draft**").length, 2);
+  assert.ok(!/Couldn't check|weren't checked/.test(body));
+
+  // The validator rejects this layout, but the reporter still sees such a PR.
+  const same = fixture();
+  same.state.files = [{ filename: "skills/draft/SKILL.md", status: "added" }];
+  same.state.tree = [
+    "skills/draft/SKILL.md",
+    "skills/draft/examples/SKILL.md",
+    DRAFT,
+    DRAFT.replace("SKILL.md", "image.png"),
+  ];
+  await runReport({ ...options(same), review });
+  assert.deepEqual(supplied, [
+    "skills/draft/SKILL.md",
+    DRAFT,
+    "skills/draft/examples/SKILL.md",
+  ]);
+  body = writes(same)[0].body.body;
+  assert.equal(body.split("**draft**").length, 2);
+  assert.ok(!/Couldn't check|weren't checked/.test(body));
 });
 
 test("submitted text in the quick checks is escaped and redacted", async () => {

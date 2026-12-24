@@ -5,21 +5,6 @@ const path = require("node:path");
 const YAML = require("yaml");
 
 const ROOT = path.resolve(__dirname, "..");
-// Repository tooling is not part of the published skill bundle. Keep discovery
-// shared by structural, submission, and advisory checks.
-const SKIP_DIRS = new Set([
-  ".git",
-  ".github",
-  ".agents",
-  ".ai",
-  ".apm-local",
-  ".claude",
-  ".codex",
-  ".vscode",
-  "apm_modules",
-  "node_modules",
-  "scripts",
-]);
 const VALID_DISCIPLINES = new Set([
   "development",
   "content-strategy",
@@ -341,7 +326,6 @@ function validateAll(root = ROOT) {
 
 module.exports = {
   ROOT,
-  SKIP_DIRS,
   VALID_DISCIPLINES,
   readFile,
   splitFrontmatter,
