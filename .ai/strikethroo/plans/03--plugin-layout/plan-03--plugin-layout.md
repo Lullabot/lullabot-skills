@@ -441,10 +441,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003 `completed`: Add the shared skill resolver and layout validation (depends on: 001)
 
-### Phase 3: Reviews and documentation
+### ✅ Phase 3: Reviews and documentation
 **Parallel Tasks:**
-- Task 004: Use the resolver in the AI review and PR report (depends on: 003)
-- Task 005: Document the layout, install methods and migration (depends on: 001, 003)
+- ✔️ Task 004 `completed`: Use the resolver in the AI review and PR report (depends on: 003)
+- ✔️ Task 005 `completed`: Document the layout, install methods and migration (depends on: 001, 003)
 
 ### Post-phase Actions
 

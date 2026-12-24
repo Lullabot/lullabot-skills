@@ -7,10 +7,12 @@ against this repo.
 
 ## Adding or changing a skill
 
-Each skill is a top-level folder with a `SKILL.md` and a `meta.yml`; the
-[README](README.md#skill-structure) shows the layout. Keep `name` and
-`description` on one line each, and refer to companion files relative to the
-skill's own folder so the skill works in any agent.
+Put a new skill in `skills/<name>/`. If it belongs to a plugin, put it in
+`plugins/<plugin>/skills/<name>/` instead, never in both. Each skill needs a
+`SKILL.md` and a `meta.yml`; the [README](README.md#skill-structure) shows the
+layout and the rules for plugins. Keep `name` and `description` on one line each,
+and refer to companion files relative to the skill's own folder so the skill
+works in any agent.
 
 Every `SKILL.md` also needs two sections:
 

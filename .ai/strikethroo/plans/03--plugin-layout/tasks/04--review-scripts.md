@@ -2,7 +2,7 @@
 id: 4
 group: "tooling"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - nodejs
@@ -17,10 +17,10 @@ Make `llm-review.js` and `pr-review-report.js` identify skills through the share
 `nodejs`: the review scripts and their `node:test` suites.
 
 ## Acceptance Criteria
-- [ ] `npm test` and `npm run format:check` exit 0.
-- [ ] Tests cover both `skills/` and `plugins/` paths through the AI review material, finding validation, the rendered comment, the PR snapshot and the quick checks.
-- [ ] A search of `scripts/*.js` and `scripts/*.sh` for first-segment splits, `length === 2` / `length !== 2` path checks, `SKIP_DIRS` and `reviewing-skills/references` finds only `rubricPath`'s definition and matches unrelated to skill identity.
-- [ ] Existing safety limits are unchanged: bounded fetches, omitted symlinks, redaction, and no execution of submitted content.
+- [x] `npm test` and `npm run format:check` exit 0.
+- [x] Tests cover both `skills/` and `plugins/` paths through the AI review material, finding validation, the rendered comment, the PR snapshot and the quick checks.
+- [x] A search of `scripts/*.js` and `scripts/*.sh` for first-segment splits, `length === 2` / `length !== 2` path checks, `SKIP_DIRS` and `reviewing-skills/references` finds only `rubricPath`'s definition and matches unrelated to skill identity.
+- [x] Existing safety limits are unchanged: bounded fetches, omitted symlinks, redaction, and no execution of submitted content.
 
 Use your internal Todo tool to track these and keep on track.
 

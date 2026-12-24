@@ -6,12 +6,14 @@ Conventions for any AI agent (Claude Code, Cursor, Copilot Chat, etc.) editing t
 
 A bundle of agent-neutral skills published to two surfaces:
 
-1. **Direct install:** `git clone https://github.com/Lullabot/lullabot-skills.git .claude/skills` — this Claude Code installation example makes each public skill available in that agent; the skill instructions use declared tools independently of the agent.
+1. **Direct install:** people install skills into their own projects with the `skills` CLI, APM or by hand. See [Install](README.md#install).
 2. **Public site:** [Lullabot/prompt_library](https://github.com/Lullabot/prompt_library) consumes this repo as a git submodule and renders each skill as a browsable page at `https://lullabot.github.io/prompt_library/`. Pushes to `main` here trigger an automatic submodule bump there via `repository_dispatch`.
 
 Edits ship to both surfaces as soon as they hit `main`. Treat every commit as a release.
 
 ## Skill structure
+
+A skill lives in `skills/<name>/`, or in `plugins/<plugin>/skills/<name>/` if it belongs to a plugin, never both. Its name must be unique across the repository.
 
 Each skill folder must contain:
 
@@ -19,6 +21,8 @@ Each skill folder must contain:
 - `meta.yml` — prompt-library metadata: `title`, `discipline` (one of `development`, `content-strategy`, `design`, `project-management`, `quality-assurance`, `sales-marketing`), `date`, optional `tags`, optional manual `version` / `lastUpdated` / `changelog`.
 
 Companion files (`scripts/`, `references/`, `assets/`, etc.) live alongside `SKILL.md` and are copied to the public site verbatim.
+
+When you add a plugin, give it a `.claude-plugin/plugin.json` without a `version` (until [#63](https://github.com/Lullabot/lullabot-skills/issues/63)) and an entry in the root `.claude-plugin/marketplace.json`. Follow the [plugin and marketplace conventions](README.md#plugins-and-the-marketplace).
 
 ## Pull request titles
 
@@ -65,6 +69,7 @@ When in doubt, ask whether the change affects what users can do with the skill o
 ## When the trailer is mandatory
 
 - Adding or removing a skill
+- Moving a skill into, out of or between plugins, which counts as a rename. Use a scoped trailer: `User-Facing-Change[<skill>]:`
 - New behavior in a skill (e.g., new commands, new triggers, new output format)
 - New companion files (scripts, references) that users will see / use
 - Fixed bugs that change observable output
@@ -96,8 +101,9 @@ keeps it away from public skill files, so don't widen it without review.
 
 Run `npm test` to test the repo's checking scripts. If you change a skill's
 scripts, add or update tests for what they do. The structure validator checks every public
-skill's required files, real YAML metadata, matching name, and single-line name
-and description. Submission checks require substantive `## Requirements` and
+skill's location, required files, real YAML metadata, unique and matching name, and
+single-line name and description, plus any plugin and marketplace manifests.
+Submission checks require substantive `## Requirements` and
 `## Safety and review` sections and enforce finite known portability rules.
 Resolve companions from the loaded skill location, not an agent-specific runtime
 path. Preserve names, purposes and triggers while migrating; do not grandfather
@@ -117,7 +123,7 @@ tooling and the pinned upstream rubric are excluded from public submission scope
 
 Run `node scripts/review-skill.js <skill-dir>` before changing a skill, or omit the
 argument to review the public bundle. It always exits zero. The
-[reviewing-skills rubric](reviewing-skills/references/skill-best-practices.md) and
+[reviewing-skills rubric](skills/reviewing-skills/references/skill-best-practices.md) and
 local `reviewing-skills` judgment remain advisory. Use
 `scripts/sync-best-practices.sh` to check the rubric's age and whether its source
 page is reachable, then ask the `reviewing-skills` skill to run its refresh mode,

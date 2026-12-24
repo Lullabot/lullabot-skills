@@ -2,7 +2,7 @@
 id: 5
 group: "docs"
 dependencies: [1, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - technical-writing
@@ -17,10 +17,10 @@ Update README.md, AGENTS.md and CONTRIBUTING.md so readers know where skills liv
 `technical-writing`: concise reference docs in plain language.
 
 ## Acceptance Criteria
-- [ ] No text in README.md, AGENTS.md or CONTRIBUTING.md tells people to clone the repo into `.claude/skills` or calls a skill a "top-level folder".
-- [ ] README covers each supported install method, the migration note, the new structure with plugin and marketplace conventions, and lists all 27 skills.
-- [ ] AGENTS.md covers both skill locations, plugin and marketplace conventions, the trailer rule for moves, and a working rubric link.
-- [ ] `npm run spellcheck` exits 0 and every local link in the three files resolves.
+- [x] No text in README.md, AGENTS.md or CONTRIBUTING.md tells people to clone the repo into `.claude/skills` or calls a skill a "top-level folder".
+- [x] README covers each supported install method, the migration note, the new structure with plugin and marketplace conventions, and lists all 27 skills.
+- [x] AGENTS.md covers both skill locations, plugin and marketplace conventions, the trailer rule for moves, and a working rubric link.
+- [x] `npm run spellcheck` exits 0 and every local link in the three files resolves.
 
 Use your internal Todo tool to track these and keep on track.
 
