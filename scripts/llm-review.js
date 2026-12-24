@@ -26,6 +26,9 @@ const LIMITS = Object.freeze({
   files: 100,
   catalog: 100,
   candidates: 6,
+  // Distinct description words a skill must share with the changed skills
+  // before its full SKILL.md is sent for comparison.
+  candidateScore: 8,
   descriptionChars: 1024,
   outputTokens: 16_000,
   requests: 2,
@@ -299,7 +302,7 @@ function buildReviewMaterial(snapshot, options = {}) {
         changedWords.has(word),
       ).length,
     }))
-    .filter((entry) => entry.score > 0)
+    .filter((entry) => entry.score >= LIMITS.candidateScore)
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   const maxCandidates = Math.min(
     options.candidates ?? LIMITS.candidates,

@@ -12,6 +12,9 @@ const baseSha = "a".repeat(40);
 const headSha = "b".repeat(40);
 const definition = (name, description, extra = "") =>
   `---\nname: ${name}\ndescription: ${description}\n---\n## Requirements\nA declared local tool.\n## Safety and review\nHumans review output before sharing.\n${extra}`;
+// Shared by descriptions that should reach the minimum comparison score.
+const ISSUE_DETAILS =
+  "Drafts clear titles, reproduction steps, expected results, labels, and links.";
 function snapshot() {
   return {
     baseSha,
@@ -22,7 +25,7 @@ function snapshot() {
         path: "draft/SKILL.md",
         text: definition(
           "draft",
-          "Use when writing GitHub issues and acceptance criteria.",
+          `Use when writing GitHub issues and acceptance criteria. ${ISSUE_DETAILS}`,
           "Write a GitHub issue with acceptance criteria.",
         ),
       },
@@ -30,7 +33,7 @@ function snapshot() {
         path: "issues/SKILL.md",
         text: definition(
           "issues",
-          "Use when writing GitHub issues with acceptance criteria.",
+          `Use when writing GitHub issues with acceptance criteria. ${ISSUE_DETAILS}`,
           "Write a GitHub issue with acceptance criteria.",
         ),
       },
@@ -61,6 +64,70 @@ test("catalog descriptions select likely bodies and record exact commits and sup
     "format/SKILL.md",
     "issues/SKILL.md",
   ]);
+});
+
+test("a full comparison body needs the minimum shared words; below it, only the description is sent", async () => {
+  const shared = Array.from(
+    { length: LIMITS.candidateScore },
+    (_, index) => `topic${index}`,
+  );
+  const input = {
+    baseSha,
+    headSha,
+    changes: [{ status: "added", path: "draft/SKILL.md" }],
+    files: [
+      {
+        path: "draft/SKILL.md",
+        text: definition("draft", `Use when ${shared.join(" ")}.`),
+      },
+      {
+        path: "at-minimum/SKILL.md",
+        text: definition("at-minimum", `Use when ${shared.join(" ")} extra.`),
+      },
+      {
+        // Repeating a word doesn't raise the score.
+        path: "below/SKILL.md",
+        text: definition(
+          "below",
+          `Use when ${shared.slice(1).join(" ")} ${shared[1]}.`,
+        ),
+      },
+    ],
+  };
+  const material = buildReviewMaterial(input);
+  assert.deepEqual(material.candidateSkills, ["at-minimum"]);
+  assert.ok(!material.files.some((file) => file.path === "below/SKILL.md"));
+  assert.ok(material.catalog.some((entry) => entry.name === "below"));
+  assert.deepEqual(material.coverage.descriptionOnlySkills, ["below"]);
+  // Leaving out a weak match is expected, not a gap in the review.
+  assert.deepEqual(material.coverage.omissions, []);
+
+  // The description alone still supports a tentative overlap finding.
+  const report = await runReview(input, {
+    env: FEDERATED,
+    request: async () =>
+      response({
+        ...cleanOutput(),
+        findings: [
+          {
+            category: "duplicate-overlap",
+            priority: "low",
+            summary: "The triggers may overlap.",
+            suggestion: "Clarify the trigger distinction.",
+            basis: "description",
+            relatedSkills: ["below"],
+            evidence: ["draft/SKILL.md", "below/SKILL.md"].map((file) => ({
+              file,
+              startLine: 3,
+              endLine: 3,
+              quote: shared.slice(1).join(" "),
+            })),
+          },
+        ],
+      }),
+  });
+  assert.equal(report.status, "completed");
+  assert.equal(report.findings.length, 1);
 });
 
 test("new skills compare with each other; renamed/deleted old identities leave the catalog", () => {
@@ -805,7 +872,7 @@ test("a distinct specialization can be compared without forcing a duplication fi
     path: "security-issues/SKILL.md",
     text: definition(
       "security-issues",
-      "Use when writing GitHub issues specifically for security review.",
+      `Use when writing GitHub issues specifically for security review. ${ISSUE_DETAILS}`,
       "Produce a responsible security report with bounded reproduction evidence and human review.",
     ),
   });
