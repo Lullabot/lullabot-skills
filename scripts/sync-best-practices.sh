@@ -5,7 +5,7 @@
 #
 # What it does:
 #   1. Reports how long ago the rubric was last synced (the `last_synced:`
-#      stamp in reviewing-skills/references/skill-best-practices.md).
+#      stamp in the reviewing-skills skill's rubric).
 #   2. Best-effort: checks that the upstream URL is still reachable, so a docs
 #      restructure that 404s the page surfaces here rather than silently. (We
 #      deliberately don't content-diff: the docs site is client-rendered and
@@ -29,11 +29,11 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"
 [ -z "$REPO_ROOT" ] && REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
-RUBRIC="reviewing-skills/references/skill-best-practices.md"
+RUBRIC="$(node -p 'require("./scripts/validate-skills.js").rubricPath()' 2>/dev/null)"
 STALE_DAYS=30
 
 if [ ! -f "$RUBRIC" ]; then
-  echo "Rubric not found at $RUBRIC — nothing to sync."
+  echo "Could not find the rubric — nothing to sync. Run npm ci first if you haven't."
   exit 0
 fi
 

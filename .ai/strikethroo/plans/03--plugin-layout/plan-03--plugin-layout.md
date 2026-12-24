@@ -437,9 +437,9 @@ graph TD
 - ✔️ Task 001 `completed`: Move all 27 skills into `skills/`
 - ✔️ Task 002 `completed`: Teach the prompt_library generator every skill layout
 
-### Phase 2: Shared discovery and validation
+### ✅ Phase 2: Shared discovery and validation
 **Parallel Tasks:**
-- Task 003: Add the shared skill resolver and layout validation (depends on: 001)
+- ✔️ Task 003 `completed`: Add the shared skill resolver and layout validation (depends on: 001)
 
 ### Phase 3: Reviews and documentation
 **Parallel Tasks:**

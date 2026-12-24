@@ -2,7 +2,7 @@
 id: 3
 group: "tooling"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - nodejs
@@ -19,10 +19,10 @@ Give every script one definition of where skills live, enforce the layout in the
 `nodejs` for the scripts and `node:test` suites; `github-actions` for workflow paths.
 
 ## Acceptance Criteria
-- [ ] `npm run validate` reports 27 skills, and `npm run check:skills`, `npm run spellcheck` and `npm run format:check` exit 0.
-- [ ] `node --test scripts/tests/validation*.test.js` passes, with a fixture test for a valid plugin and marketplace, and coverage of each layout error below.
-- [ ] `node scripts/review-skill.js humanizer` and `node scripts/review-skill.js skills/humanizer` print the same report, and `bash scripts/sync-best-practices.sh` finds the rubric.
-- [ ] Every `python3 -m unittest` step in `skill-validation.yml` passes when run exactly as written, and the job names are unchanged.
+- [x] `npm run validate` reports 27 skills, and `npm run check:skills`, `npm run spellcheck` and `npm run format:check` exit 0.
+- [x] `node --test scripts/tests/validation*.test.js` passes, with a fixture test for a valid plugin and marketplace, and coverage of each layout error below.
+- [x] `node scripts/review-skill.js humanizer` and `node scripts/review-skill.js skills/humanizer` print the same report, and `bash scripts/sync-best-practices.sh` finds the rubric.
+- [x] Every `python3 -m unittest` step in `skill-validation.yml` passes when run exactly as written, and the job names are unchanged.
 
 Use your internal Todo tool to track these and keep on track.
 

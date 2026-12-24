@@ -14,9 +14,9 @@ const sections =
 function fixture(t, body = sections) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "skill-submission-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(root, "example"));
+  fs.mkdirSync(path.join(root, "skills/example"), { recursive: true });
   fs.writeFileSync(
-    path.join(root, "example", "SKILL.md"),
+    path.join(root, "skills/example/SKILL.md"),
     "---\nname: example\ndescription: Use when testing a fixture.\n---\n" +
       body,
   );
@@ -32,7 +32,7 @@ test("disclosures require actual substantive second-level sections outside code 
     "    ## Requirements\n    fake code heading\n    ## Safety and review\n    fake code heading\n",
     "## Requirements\nTBD\n## Another section\nUseful words here.\n## Safety and review\nPlaceholder.\n",
   ]) {
-    const result = checkSkill("example", fixture(t, body));
+    const result = checkSkill("skills/example", fixture(t, body));
     assert.ok(
       result.errors.some((e) => e.rule === "requirements-section"),
       body,
@@ -47,12 +47,12 @@ test("disclosures require actual substantive second-level sections outside code 
 
 test("section exemptions skip only the disclosure sections, not portability", (t) => {
   const root = fixture(t);
-  fs.mkdirSync(path.join(root, "nano-banana-prompt"));
+  fs.mkdirSync(path.join(root, "skills/nano-banana-prompt"));
   fs.writeFileSync(
-    path.join(root, "nano-banana-prompt", "SKILL.md"),
+    path.join(root, "skills/nano-banana-prompt/SKILL.md"),
     "---\nname: nano-banana-prompt\ndescription: Use when testing an exemption.\n---\nRead $ARGUMENTS.\n",
   );
-  const rules = checkSkill("nano-banana-prompt", root).errors.map(
+  const rules = checkSkill("skills/nano-banana-prompt", root).errors.map(
     (e) => e.rule,
   );
   assert.deepEqual(rules, ["agent-arguments"]);
@@ -64,9 +64,9 @@ test("known runtime dependencies fail with rule and exact file location, includi
     sections +
       "\npython ${CLAUDE_SKILL_DIR}/scripts/tool.py\nRead $ARGUMENTS.\nnode .claude/skills/example/tool.js\nUse the built-in /security-review.\n",
   );
-  fs.mkdirSync(path.join(root, "example", "scripts"));
+  fs.mkdirSync(path.join(root, "skills/example/scripts"));
   fs.writeFileSync(
-    path.join(root, "example", "scripts", "helper.py"),
+    path.join(root, "skills/example/scripts/helper.py"),
     'location = "${CLAUDE_SKILL_DIR}/scripts/tool.py"\n',
   );
   const errors = checkAll(root).errors;
@@ -74,7 +74,9 @@ test("known runtime dependencies fail with rule and exact file location, includi
   assert.ok(errors.some((e) => e.rule === "agent-arguments"));
   assert.ok(errors.some((e) => e.rule === "claude-install-path"));
   assert.ok(errors.some((e) => e.rule === "claude-builtin"));
-  assert.ok(errors.every((e) => e.line > 0 && e.file.startsWith("example/")));
+  assert.ok(
+    errors.every((e) => e.line > 0 && e.file.startsWith("skills/example/")),
+  );
 });
 
 test("installation and vendor discussion do not constrain execution", (t) => {

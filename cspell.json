@@ -15,7 +15,7 @@
     ".agents/**",
     ".claude/**",
     ".codex/**",
-    "reviewing-skills/references/skill-best-practices.md"
+    "**/reviewing-skills/references/skill-best-practices.md"
   ],
   "dictionaryDefinitions": [
     {
