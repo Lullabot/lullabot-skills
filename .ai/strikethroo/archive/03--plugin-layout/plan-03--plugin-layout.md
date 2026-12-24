@@ -453,3 +453,42 @@ The checks fail on the moved tree between phase 1 and phase 2, because the move 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-24
+
+### Results
+
+- All 27 skills are in `skills/<name>/`. The move commit (`9313f0b`) has 135 files, all 100% renames, with one changelog trailer per skill and a `BREAKING CHANGE:` footer.
+- `scripts/validate-skills.js` holds the one definition of where skills live. Every checking and review script uses it. It rejects root-level skills, duplicate names, and plugins that don't match their manifests or the marketplace.
+- CI paths, spelling exclusions, README.md, AGENTS.md and CONTRIBUTING.md match the new layout. The required job names didn't change.
+- The prompt_library generator reads the old and new layouts and keeps changelogs across moves. It's a local commit (`5e3be5f`, branch `65--skills-plugin-layout`), not pushed.
+
+Self Validation, with `skills` 1.11.0, APM 0.39.3 and Claude Code 2.1.335:
+
+- All `npm` checks pass (69 tests), and so do the five companion test steps from the workflow.
+- `npx skills add --list` finds 27 skills in a clean clone, and the skill in a fixture plugin.
+- `claude plugin validate` accepts the fixture marketplace and plugin with warnings, including the expected one for the missing `version`.
+- APM installed `skills/humanizer` and the fixture plugin from local paths.
+- prompt_library generates the same 115 files from `main` and from this branch, its 28 tests pass on both layouts, and `npm run build` succeeds. The built `adr-review` page shows its old changelog entries and the move entry.
+- Step 9 (checks after the merge) hasn't run.
+
+### Noteworthy Events
+
+- The VM's GitHub token can't push to prompt_library (403), so success criterion 4 is met except for merging and deploying that change.
+- prompt_library's "Bump lullabot-skills submodule" workflow has failed on every run since 2026-12-19. A rule on its `main` requires pull requests, and the workflow pushes directly.
+- The checks failed on the moved tree between phases 1 and 2, as planned, because the move is a rename-only commit.
+- The move notice shows on 23 of the 27 skill pages. `ddev-xhgui-analyze`, `drupal-demo-recorder`, `gws-cli` and `pencil-designer` set their own changelog in `meta.yml`, which overrides commit trailers.
+- Git's own trailer parser doesn't recognise `User-Facing-Change[<skill>]`. prompt_library reads the lines itself, so check for them after the merge with `git log -1 --format=%B`, not `%(trailers)`.
+- Code review gate: {"kind":"skipped","reason":"review-disabled","detail":"Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in.","action":"continue","codeReview":"Skipped; Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in."}
+- Code Review: Skipped; Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in. There were no findings to act on.
+
+### Necessary follow-ups
+
+1. Push the prompt_library branch, open its pull request, then merge and deploy it before merging this one.
+2. Fix the bump workflow, or bump the submodule by hand after each merge here.
+3. Change the install command on the prompt_library home and skills pages (`_includes/skills-bundle-banner.njk`). It still tells people to clone into `.claude/skills`, which stops working after the move.
+4. When squash-merging, keep the generated message. GitHub builds it from the commit messages, which include the 27 trailers and the `BREAKING CHANGE:` footer.
+5. Ask the authors of #70, #73, #77 and #86 to rebase.
