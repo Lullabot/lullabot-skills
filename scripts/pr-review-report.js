@@ -8,7 +8,7 @@ const { TEXT_EXTENSIONS } = require("./check-submissions.js");
 const {
   reviewSkill,
   checkRubricStaleness,
-  formatResults,
+  marker,
 } = require("./review-skill.js");
 const {
   runReview,
@@ -546,7 +546,7 @@ async function collectSnapshot(api, context) {
 /** Hide links, emails, and secrets in submitted text before it reaches a comment. */
 function redact(value) {
   return String(value)
-    .replace(/https?:\/\/\S+/gi, "[link omitted]")
+    .replace(/(?:https?:\/\/|\bwww\.)\S+/gi, "[link omitted]")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email omitted]")
     .replace(
       /\b(?:sk-|gh[opsu]_|github_pat_)[A-Za-z0-9_-]{12,}\b/g,
@@ -559,7 +559,7 @@ function redact(value) {
     .replace(/@/g, "[at]")
     .replace(/[\r\n]+/g, " ");
 }
-/** Redacted text that is also safe as Markdown outside a code block. */
+/** Redacted text that is also safe as Markdown. */
 function display(value) {
   return redact(value)
     .replace(/&/g, "&amp;")
@@ -567,14 +567,34 @@ function display(value) {
     .replace(/>/g, "&gt;")
     .replace(/[\\`*_{}\[\]()#!|]/g, "\\$&");
 }
-/** A text code block whose fence is longer than any backtick run inside it. */
-function codeBlock(text) {
-  const fence = "`".repeat(
-    Math.max(3, ...(text.match(/`+/g) || []).map((run) => run.length)) + 1,
+/**
+ * The findings `node scripts/review-skill.js` prints as plain text, as Markdown
+ * in the same style as the AI review. The messages can quote submitted text.
+ */
+function quickChecks(results, stale) {
+  const lines = [];
+  const counts = { issue: 0, suggest: 0 };
+  const add = (title, findings) => {
+    lines.push(`**${display(title)}**`, "");
+    if (!findings.length) lines.push("- ✅ Looks good!");
+    // Worth fixing first, as in the AI review.
+    const ordered = ["issue", "suggest"].flatMap((level) =>
+      findings.filter((finding) => finding.severity === level),
+    );
+    for (const { severity, msg } of ordered) {
+      counts[severity]++;
+      lines.push(`- ${marker(severity)} ${display(msg)}`);
+    }
+    lines.push("");
+  };
+  for (const { name, findings } of results) add(name, findings);
+  if (stale) add("Maintenance", [stale]);
+  lines.push(
+    `Quick checks: ${marker("issue")} ${counts.issue} worth fixing, ${marker("suggest")} ${counts.suggest} optional.`,
   );
-  return [`${fence}text`, text, fence].join("\n");
+  return lines.join("\n");
 }
-/** Same report as `node scripts/review-skill.js`; skills: false means nothing to check. */
+/** Run the review-skill.js rules on the changed skills; skills: false means nothing to check. */
 function mechanicalReview(snapshot) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "skill-review-data-"));
   try {
@@ -610,19 +630,12 @@ function mechanicalReview(snapshot) {
     if (!reviewed.length && !unchecked.length)
       return { skills: false, text: "" };
     const results = reviewed.map((name) => ({
-      name: redact(name),
-      findings: reviewSkill(name, root)
-        .findings.slice(0, 30)
-        .map((finding) => ({
-          severity: finding.severity,
-          msg: redact(finding.msg),
-        })),
+      name,
+      findings: reviewSkill(name, root).findings.slice(0, 30),
     }));
     const parts = [];
     if (results.length)
-      parts.push(
-        codeBlock(formatResults(results, checkRubricStaleness()).trimStart()),
-      );
+      parts.push(quickChecks(results, checkRubricStaleness()));
     for (const name of unchecked)
       parts.push(
         `Couldn't check ${display(name)}: its SKILL.md is too large, a symlink, or not plain text.`,

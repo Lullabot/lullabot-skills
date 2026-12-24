@@ -199,7 +199,7 @@ test("trusted canonical run, exact commits, nested repo IDs and missing model cr
   );
   assert.match(
     body,
-    /````text\n[^`]*Checked 1 skill: [^`]*Nothing here blocks merging\.\n````/,
+    /### Quick checks\n\n\*\*draft\*\*\n\n- [\s\S]*\nQuick checks: 🔧 \d+ worth fixing, 💡 \d+ optional\.\n\n### AI review/,
   );
   assert.match(
     body,
@@ -216,7 +216,7 @@ test("a real fork with empty workflow pull_requests recovers only its exact-head
   assert.ok(
     f.state.calls.some((call) => call.url.includes(`/commits/${HEAD}/pulls`)),
   );
-  assert.match(writes(f)[0].body.body, /Checked 1 skill/);
+  assert.match(writes(f)[0].body.body, /Quick checks: 🔧 \d/);
 });
 
 test("fork admin attestation absent fails closed even for completed successful runs", async () => {
@@ -407,7 +407,7 @@ test("all five model areas combine with trusted mechanical output without echoin
   for (const category of CATEGORIES)
     assert.ok(result.diagnostics[0].includes(category));
   assert.ok(!body.includes("execute a private command"));
-  assert.match(body, /Checked 1 skill/);
+  assert.match(body, /Quick checks: 🔧 \d/);
   assert.match(body, /didn't find anything to suggest/);
 });
 
@@ -580,13 +580,38 @@ test("an earlier comment is replaced with the no-skills note once skill changes 
   );
 });
 
-test("submitted backticks cannot close the report code block early", async () => {
+test("submitted text in the quick checks is escaped and redacted", async () => {
   const f = fixture();
-  f.state.blobText = f.state.blobText.replace("name: draft", "name: a`````b");
+  f.state.blobText =
+    f.state.blobText.replace("name: draft", "name: a`<b>**x**") +
+    "\n[a](www.example.org/x) [b](docs/#1_@someone.md)\n";
   assert.equal((await runReport(options(f))).status, "posted");
   const body = writes(f)[0].body.body;
-  assert.ok(body.includes('name "a`````b"'));
-  assert.match(body, /\n``````text\n[\s\S]*\n``````\n/);
+  assert.ok(body.includes('name "a\\`&lt;b&gt;\\*\\*x\\*\\*"'));
+  assert.match(body, /- 🔧 SKILL\.md links to missing local reference/);
+  assert.ok(!body.includes("www.example.org") && !body.includes("@someone"));
+  assert.ok(!body.includes("```"));
+});
+
+test("quick checks list what's worth fixing before optional improvements", async () => {
+  const f = fixture();
+  f.state.blobText =
+    "---\nname: draft\ndescription: Makes reports.\n---\n[a](missing.md)\n";
+  await runReport(options(f));
+  const body = writes(f)[0].body.body;
+  assert.ok(body.includes("💡 description"));
+  assert.ok(body.indexOf("- 🔧 SKILL") < body.indexOf("- 💡"));
+  assert.match(body, /Quick checks: 🔧 1 worth fixing, 💡 2 optional\./);
+});
+
+test("a skill with no quick-check findings looks good, and a large one can't be mistaken for it", async () => {
+  const f = fixture();
+  assert.equal((await runReport(options(f))).status, "posted");
+  assert.ok(writes(f)[0].body.body.includes("**draft**\n\n- ✅ Looks good!\n"));
+  const large = fixture();
+  large.state.blobText += "x".repeat(33_000);
+  assert.equal((await runReport(options(large))).status, "posted");
+  assert.ok(!writes(large)[0].body.body.includes("Looks good!"));
 });
 
 test("GitHub transport bounds request count, byte size, and failed status without leaking response contents", async () => {

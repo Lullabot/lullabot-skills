@@ -916,7 +916,7 @@ async function runReview(snapshot, options = {}) {
 // private-information detector; author review is still required before submission.
 function redactText(value) {
   return String(value ?? "")
-    .replace(/https?:\/\/\S+/gi, "[link omitted]")
+    .replace(/(?:https?:\/\/|\bwww\.)\S+/gi, "[link omitted]")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[email omitted]")
     .replace(
       /\b(?:sk-|gh[opsu]_|github_pat_)[A-Za-z0-9_-]{12,}\b/g,
