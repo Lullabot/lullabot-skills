@@ -2,7 +2,7 @@
 id: 1
 group: "skill-move"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - git
@@ -17,10 +17,10 @@ Relocate every top-level skill folder to `skills/<name>/` in one rename-only com
 `git`: renames, commit trailers, rename detection.
 
 ## Acceptance Criteria
-- [ ] `find skills -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l` prints 27, and `find . -maxdepth 2 -name SKILL.md -not -path './.*'` prints nothing.
-- [ ] `git show --find-renames --name-status --format= HEAD` prints only `R100` lines.
-- [ ] `git log -1 --format=%B | grep -c '^User-Facing-Change\['` prints 27, and the message has a `BREAKING CHANGE:` footer.
-- [ ] No file content changed, and no other file is in the commit.
+- [x] `find skills -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l` prints 27, and `find . -maxdepth 2 -name SKILL.md -not -path './.*'` prints nothing.
+- [x] `git show --find-renames --name-status --format= HEAD` prints only `R100` lines.
+- [x] `git log -1 --format=%B | grep -c '^User-Facing-Change\['` prints 27, and the message has a `BREAKING CHANGE:` footer.
+- [x] No file content changed, and no other file is in the commit.
 
 Use your internal Todo tool to track these and keep on track.
 

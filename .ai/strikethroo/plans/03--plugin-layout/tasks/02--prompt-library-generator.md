@@ -2,7 +2,7 @@
 id: 2
 group: "prompt-library"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - nodejs
@@ -18,11 +18,11 @@ Make prompt_library's skill page generator find skills at the submodule root, in
 `nodejs` for the generator and its `node:test` suite; `git` for pathspecs and fixture history.
 
 ## Acceptance Criteria
-- [ ] The generator's tests pass, including new ones for each layout, history across a rename, and the duplicate-name failure.
-- [ ] With `_skills-vendor` at its recorded commit, `npm run generate-skills` writes byte-identical files before and after the change.
-- [ ] With `_skills-vendor` at the moved tree, the generated file list matches the one from lullabot-skills `origin/main`, and `adr-review` keeps its pre-move changelog entries.
-- [ ] `CLAUDE.md` describes discovery across layouts and history across moves, and no longer says to clone into `.claude/skills`.
-- [ ] The work is committed on a local branch, with the submodule pointer unchanged and nothing pushed.
+- [x] The generator's tests pass, including new ones for each layout, history across a rename, and the duplicate-name failure.
+- [x] With `_skills-vendor` at its recorded commit, `npm run generate-skills` writes byte-identical files before and after the change.
+- [x] With `_skills-vendor` at the moved tree, the generated file list matches the one from lullabot-skills `origin/main`, and `adr-review` keeps its pre-move changelog entries.
+- [x] `CLAUDE.md` describes discovery across layouts and history across moves, and no longer says to clone into `.claude/skills`.
+- [x] The work is committed on a local branch, with the submodule pointer unchanged and nothing pushed.
 
 Use your internal Todo tool to track these and keep on track.
 

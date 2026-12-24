@@ -432,10 +432,10 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Move the skills and prepare the site
+### ✅ Phase 1: Move the skills and prepare the site
 **Parallel Tasks:**
-- Task 001: Move all 27 skills into `skills/`
-- Task 002: Teach the prompt_library generator every skill layout
+- ✔️ Task 001 `completed`: Move all 27 skills into `skills/`
+- ✔️ Task 002 `completed`: Teach the prompt_library generator every skill layout
 
 ### Phase 2: Shared discovery and validation
 **Parallel Tasks:**
