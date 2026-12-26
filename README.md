@@ -34,12 +34,6 @@ To update them later, run `apm update`.
 Copy a skill's folder from [`skills/`](skills/) into your agent's skills folder.
 For Claude Code, that's `.claude/skills/<name>/`.
 
-### As a plugin
-
-There are no plugins yet. Once [the first one](https://github.com/Lullabot/lullabot-skills/issues/65)
-is released, you'll be able to add this repository to Claude Code with
-`/plugin marketplace add Lullabot/lullabot-skills`.
-
 ### If you cloned this repository into `.claude/skills`
 
 That install method no longer works. Skills are now one folder deeper, so after
@@ -144,8 +138,9 @@ changelog:
 
 ### Plugins and the marketplace
 
-Plugins can contain only skills for now, in the plugin's `skills/` folder. Each
-`plugin.json` has:
+A plugin needs at least one skill in its `skills/` folder. It can also have agents,
+commands, hooks and MCP servers, but this repository's checks don't cover those
+yet, so review them by hand. Each `plugin.json` has:
 
 - `name`: the plugin's folder name, in kebab-case.
 - `description`: a single line.
