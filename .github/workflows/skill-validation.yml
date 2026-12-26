@@ -78,10 +78,10 @@ jobs:
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
-          python3 -m unittest discover -s htmx-expert/tests
-          python3 -m unittest discover -s tugboat-cli/tests
-          python3 -m unittest discover -s drupal-security-review/tests
-          python3 -m unittest discover -s seo-expert/scripts -p test_analyze_eeat.py
-          python3 -m unittest discover -s seo-expert/scripts -p test_crawl_prerequisites.py
+          python3 -m unittest discover -s skills/htmx-expert/tests
+          python3 -m unittest discover -s skills/tugboat-cli/tests
+          python3 -m unittest discover -s skills/drupal-security-review/tests
+          python3 -m unittest discover -s skills/seo-expert/scripts -p test_analyze_eeat.py
+          python3 -m unittest discover -s skills/seo-expert/scripts -p test_crawl_prerequisites.py
       # Prettier checks only scripts/; .prettierignore excludes public skills.
       - run: npm run format:check

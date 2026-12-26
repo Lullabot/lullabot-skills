@@ -10,6 +10,7 @@ const {
 } = require("../llm-review.js");
 const baseSha = "a".repeat(40);
 const headSha = "b".repeat(40);
+const DRAFT = "plugins/writing/skills/draft/SKILL.md";
 const definition = (name, description, extra = "") =>
   `---\nname: ${name}\ndescription: ${description}\n---\n## Requirements\nA declared local tool.\n## Safety and review\nHumans review output before sharing.\n${extra}`;
 // Shared by descriptions that should reach the minimum comparison score.
@@ -19,10 +20,10 @@ function snapshot() {
   return {
     baseSha,
     headSha,
-    changes: [{ status: "added", path: "draft/SKILL.md" }],
+    changes: [{ status: "added", path: DRAFT }],
     files: [
       {
-        path: "draft/SKILL.md",
+        path: DRAFT,
         text: definition(
           "draft",
           `Use when writing GitHub issues and acceptance criteria. ${ISSUE_DETAILS}`,
@@ -30,7 +31,7 @@ function snapshot() {
         ),
       },
       {
-        path: "issues/SKILL.md",
+        path: "skills/issues/SKILL.md",
         text: definition(
           "issues",
           `Use when writing GitHub issues with acceptance criteria. ${ISSUE_DETAILS}`,
@@ -38,7 +39,7 @@ function snapshot() {
         ),
       },
       {
-        path: "format/SKILL.md",
+        path: "skills/format/SKILL.md",
         text: definition(
           "format",
           "Use when formatting Slack messages for delivery.",
@@ -56,13 +57,14 @@ test("catalog descriptions select likely bodies and record exact commits and sup
   assert.deepEqual(material.candidateSkills, ["issues"]);
   assert.ok(
     material.files.some(
-      (file) => file.path === "issues/SKILL.md" && file.role === "comparison",
+      (file) =>
+        file.path === "skills/issues/SKILL.md" && file.role === "comparison",
     ),
   );
   assert.deepEqual(material.coverage.suppliedPaths, [
-    "draft/SKILL.md",
-    "format/SKILL.md",
-    "issues/SKILL.md",
+    DRAFT,
+    "skills/format/SKILL.md",
+    "skills/issues/SKILL.md",
   ]);
 });
 
@@ -74,19 +76,19 @@ test("a full comparison body needs the minimum shared words; below it, only the 
   const input = {
     baseSha,
     headSha,
-    changes: [{ status: "added", path: "draft/SKILL.md" }],
+    changes: [{ status: "added", path: DRAFT }],
     files: [
       {
-        path: "draft/SKILL.md",
+        path: DRAFT,
         text: definition("draft", `Use when ${shared.join(" ")}.`),
       },
       {
-        path: "at-minimum/SKILL.md",
+        path: "skills/at-minimum/SKILL.md",
         text: definition("at-minimum", `Use when ${shared.join(" ")} extra.`),
       },
       {
         // Repeating a word doesn't raise the score.
-        path: "below/SKILL.md",
+        path: "skills/below/SKILL.md",
         text: definition(
           "below",
           `Use when ${shared.slice(1).join(" ")} ${shared[1]}.`,
@@ -96,7 +98,9 @@ test("a full comparison body needs the minimum shared words; below it, only the 
   };
   const material = buildReviewMaterial(input);
   assert.deepEqual(material.candidateSkills, ["at-minimum"]);
-  assert.ok(!material.files.some((file) => file.path === "below/SKILL.md"));
+  assert.ok(
+    !material.files.some((file) => file.path === "skills/below/SKILL.md"),
+  );
   assert.ok(material.catalog.some((entry) => entry.name === "below"));
   assert.deepEqual(material.coverage.descriptionOnlySkills, ["below"]);
   // Leaving out a weak match is expected, not a gap in the review.
@@ -116,7 +120,7 @@ test("a full comparison body needs the minimum shared words; below it, only the 
             suggestion: "Clarify the trigger distinction.",
             basis: "description",
             relatedSkills: ["below"],
-            evidence: ["draft/SKILL.md", "below/SKILL.md"].map((file) => ({
+            evidence: [DRAFT, "skills/below/SKILL.md"].map((file) => ({
               file,
               startLine: 3,
               endLine: 3,
@@ -133,31 +137,31 @@ test("a full comparison body needs the minimum shared words; below it, only the 
 test("new skills compare with each other; renamed/deleted old identities leave the catalog", () => {
   const input = snapshot();
   input.changes.push(
-    { status: "added", path: "other/SKILL.md" },
+    { status: "added", path: "skills/other/SKILL.md" },
     {
       status: "renamed",
-      path: "format/SKILL.md",
-      previousPath: "old/SKILL.md",
+      path: "skills/format/SKILL.md",
+      previousPath: "skills/old/SKILL.md",
     },
-    { status: "deleted", path: "retired/SKILL.md" },
+    { status: "deleted", path: "skills/retired/SKILL.md" },
   );
   input.files.push(
     {
-      path: "other/SKILL.md",
+      path: "skills/other/SKILL.md",
       text: definition(
         "other",
         "Use when writing GitHub issues for bug reports.",
       ),
     },
     {
-      path: "old/SKILL.md",
+      path: "skills/old/SKILL.md",
       text: definition(
         "old",
         "Use when formatting Slack messages for delivery.",
       ),
     },
     {
-      path: "retired/SKILL.md",
+      path: "skills/retired/SKILL.md",
       text: definition("retired", "Use when writing GitHub issues."),
     },
   );
@@ -165,7 +169,8 @@ test("new skills compare with each other; renamed/deleted old identities leave t
   assert.deepEqual(material.changedSkills, ["draft", "format", "other"]);
   assert.ok(
     material.files.some(
-      (file) => file.path === "other/SKILL.md" && file.role === "changed",
+      (file) =>
+        file.path === "skills/other/SKILL.md" && file.role === "changed",
     ),
   );
   assert.ok(
@@ -173,20 +178,89 @@ test("new skills compare with each other; renamed/deleted old identities leave t
   );
 });
 
+test("a moved skill is reviewed only at its new folder, and skills with the same name stay separate", async () => {
+  const input = snapshot();
+  const [draft, , format] = input.files;
+  const text = format.text;
+  const moved = "plugins/chat/skills/format";
+  input.changes.push(
+    {
+      status: "renamed",
+      path: `${moved}/SKILL.md`,
+      previousPath: "skills/format/SKILL.md",
+    },
+    { status: "deleted", path: "skills/format/notes.md" },
+  );
+  input.files = [
+    draft,
+    { path: `${moved}/SKILL.md`, text },
+    // A SKILL.md further down is a companion, not another skill.
+    { path: `${moved}/examples/SKILL.md`, text },
+    { path: "skills/draft/SKILL.md", text: draft.text },
+    { path: "skills/draft/notes.md", text: "Notes." },
+  ];
+  const material = buildReviewMaterial(input);
+  assert.deepEqual(material.changedSkills, ["format", "draft"]);
+  assert.deepEqual(
+    material.catalog.map((entry) => entry.path),
+    [`${moved}/SKILL.md`, DRAFT, "skills/draft/SKILL.md"],
+  );
+  assert.deepEqual(
+    material.files.map(({ path, role }) => [path, role]),
+    [
+      [`${moved}/SKILL.md`, "changed"],
+      [DRAFT, "changed"],
+      [`${moved}/examples/SKILL.md`, "changed"],
+      ["skills/draft/SKILL.md", "comparison"],
+    ],
+  );
+  assert.deepEqual(material.coverage.omissions, []);
+
+  const overlap = (...files) => ({
+    ...finding("duplicate-overlap"),
+    basis: "body",
+    relatedSkills: ["draft"],
+    evidence: files.map((file) => ({
+      file,
+      startLine: 9,
+      endLine: 9,
+      quote: "Write a GitHub issue with acceptance criteria.",
+    })),
+  });
+  const report = await runReview(input, {
+    env: FEDERATED,
+    request: async () =>
+      response({
+        ...cleanOutput(),
+        findings: [overlap(DRAFT, "skills/draft/SKILL.md"), overlap(DRAFT)],
+      }),
+  });
+  assert.equal(report.findings.length, 1);
+  assert.ok(
+    report.diagnostics.includes(
+      "Dropped model finding 2: overlap finding lacks evidence from each related skill.",
+    ),
+  );
+  assert.match(
+    renderReview(report),
+    /\*\*draft\*\*\n[\s\S]*Where:\*\* `SKILL\.md` line 9, `skills\/draft\/SKILL\.md` line 9/,
+  );
+});
+
 test("bounds expose omitted full bodies and description-only comparison coverage", () => {
   const input = snapshot();
   input.files[0].text += "x".repeat(LIMITS.fileBytes);
   const material = buildReviewMaterial(input, { candidates: 0 });
-  assert.ok(!material.files.some((file) => file.path === "draft/SKILL.md"));
+  assert.ok(!material.files.some((file) => file.path === DRAFT));
   assert.ok(
     material.coverage.omissions.some(
-      (item) => item.path === "draft/SKILL.md" && /size/.test(item.reason),
+      (item) => item.path === DRAFT && /size/.test(item.reason),
     ),
   );
   assert.ok(
     material.coverage.omissions.some(
       (item) =>
-        item.path === "issues/SKILL.md" && /candidate/.test(item.reason),
+        item.path === "skills/issues/SKILL.md" && /candidate/.test(item.reason),
     ),
   );
   assert.ok(material.coverage.descriptionOnlySkills.includes("draft"));
@@ -294,6 +368,7 @@ test("the trusted system rubric assesses all five areas; injected submission tex
   assert.ok(!sent.system.includes("touch /tmp/unsafe"));
   assert.ok(sent.messages[0].content.includes("touch /tmp/unsafe"));
   for (const category of CATEGORIES) assert.ok(sent.system.includes(category));
+  assert.ok(sent.system.includes("# Skill authoring best practices (rubric)"));
   assert.equal(sent.output_config.format.type, "json_schema");
   assert.equal(sent.output_config.effort, "high");
   assert.deepEqual(sent.betas, ["server-side-fallback-2026-07-01"]);
@@ -336,7 +411,7 @@ function finding(category = "requirements-completeness") {
     relatedSkills: [],
     evidence: [
       {
-        file: "draft/SKILL.md",
+        file: DRAFT,
         startLine: 6,
         endLine: 6,
         quote: "A declared local tool.",
@@ -486,13 +561,13 @@ test("body duplication requires located evidence in both supplied bodies; descri
     relatedSkills: ["issues"],
     evidence: [
       {
-        file: "draft/SKILL.md",
+        file: DRAFT,
         startLine: 9,
         endLine: 9,
         quote: "Write a GitHub issue with acceptance criteria.",
       },
       {
-        file: "issues/SKILL.md",
+        file: "skills/issues/SKILL.md",
         startLine: 9,
         endLine: 9,
         quote: "Write a GitHub issue with acceptance criteria.",
@@ -757,7 +832,7 @@ test("public reports escape Markdown, mentions, links and comment markers and om
     requests: 1,
     reason: "Automated advisory result.",
     coverage: {
-      suppliedPaths: ["draft/SKILL.md"],
+      suppliedPaths: [DRAFT],
       omissions: [],
       assessedCategories: CATEGORIES,
       descriptionOnlySkills: [],
@@ -805,7 +880,7 @@ test("the AI section reads like the quick checks: grouped, marked and counted", 
         priority: "low",
         summary: "Say `captions`.",
         suggestion: "Reword it.",
-        evidence: [evidence("draft/SKILL.md", 3)],
+        evidence: [evidence(DRAFT, 3)],
       },
       {
         ...base,
@@ -814,9 +889,9 @@ test("the AI section reads like the quick checks: grouped, marked and counted", 
         summary: "Add `magick`.",
         suggestion: "List it.",
         evidence: [
-          evidence("draft/SKILL.md", 9, 11),
-          evidence("draft/SKILL.md", 145),
-          evidence("other/run.sh", 22),
+          evidence(DRAFT, 9, 11),
+          evidence(DRAFT, 145),
+          evidence("skills/other/run.sh", 22),
         ],
       },
     ],
@@ -831,7 +906,7 @@ test("the AI section reads like the quick checks: grouped, marked and counted", 
         "",
         "   **Suggested change:** List it.",
         "",
-        "   **Where:** `SKILL.md` lines 9–11 and line 145, `other/run.sh` line 22",
+        "   **Where:** `SKILL.md` lines 9–11 and line 145, `skills/other/run.sh` line 22",
         "",
         "2. 💡 **Clarity:** Say `captions`.",
       ].join("\n"),
@@ -849,7 +924,10 @@ test("the AI section reads like the quick checks: grouped, marked and counted", 
     ...report,
     findings: [
       ...Array(10).fill(report.findings[0]),
-      { ...report.findings[0], evidence: [evidence("zeta/SKILL.md", 3)] },
+      {
+        ...report.findings[0],
+        evidence: [evidence("skills/zeta/SKILL.md", 3)],
+      },
     ],
   });
   assert.match(many, /\n10\. 💡 .*\n\n {4}\*\*Suggested change/);
@@ -898,16 +976,16 @@ test("catalog context bounds prioritize changed skill definitions and disclose o
   const input = {
     baseSha,
     headSha,
-    changes: [{ status: "added", path: "z/SKILL.md" }],
+    changes: [{ status: "added", path: "skills/z/SKILL.md" }],
     files: [],
   };
   for (let index = 0; index < 110; index++)
     input.files.push({
-      path: `skill${index}/SKILL.md`,
+      path: `skills/skill${index}/SKILL.md`,
       text: definition(`skill${index}`, "example ".repeat(127)),
     });
   input.files.push({
-    path: "z/SKILL.md",
+    path: "skills/z/SKILL.md",
     text: definition("z", "Use when writing example pages."),
   });
   const material = buildReviewMaterial(input);
@@ -930,13 +1008,13 @@ test("a description-only comparison cannot be mislabeled as body duplication", a
     relatedSkills: ["issues"],
     evidence: [
       {
-        file: "draft/SKILL.md",
+        file: DRAFT,
         startLine: 3,
         endLine: 3,
         quote: "Use when writing GitHub issues and acceptance criteria.",
       },
       {
-        file: "issues/SKILL.md",
+        file: "skills/issues/SKILL.md",
         startLine: 3,
         endLine: 3,
         quote: "Use when writing GitHub issues with acceptance criteria.",
@@ -956,7 +1034,7 @@ test("a description-only comparison cannot be mislabeled as body duplication", a
 test("file omissions and model limitations produce partial status while preserving valid findings", async () => {
   const input = snapshot();
   input.files.push({
-    path: "draft/references/large.md",
+    path: "plugins/writing/skills/draft/references/large.md",
     text: "x".repeat(LIMITS.fileBytes + 1),
   });
   const report = await runReview(input, {
@@ -972,7 +1050,8 @@ test("file omissions and model limitations produce partial status while preservi
   assert.equal(report.findings.length, 1);
   assert.ok(
     report.coverage.omissions.some(
-      (item) => item.path === "draft/references/large.md",
+      (item) =>
+        item.path === "plugins/writing/skills/draft/references/large.md",
     ),
   );
   assert.ok(!("quote" in report.findings[0].evidence[0]));
@@ -982,7 +1061,7 @@ test("file omissions and model limitations produce partial status while preservi
   assert.ok(!/omission/i.test(rendered) && !rendered.includes("large.md"));
   assert.ok(
     report.diagnostics.includes(
-      "Not fully supplied to the model: draft/references/large.md: File exceeds full-body size limit; body omitted.",
+      "Not fully supplied to the model: plugins/writing/skills/draft/references/large.md: File exceeds full-body size limit; body omitted.",
     ),
   );
 });
@@ -990,7 +1069,7 @@ test("file omissions and model limitations produce partial status while preservi
 test("a long list of omitted files is capped in the workflow log", async () => {
   const input = snapshot();
   input.omissions = Array.from({ length: 12 }, (_, index) => ({
-    path: `draft/references/image${index}.png`,
+    path: `plugins/writing/skills/draft/references/image${index}.png`,
     reason: "Binary or unsupported companion omitted.",
   }));
   const report = await runReview(input, {
@@ -1007,7 +1086,7 @@ test("a long list of omitted files is capped in the workflow log", async () => {
 test("a distinct specialization can be compared without forcing a duplication finding", async () => {
   const input = snapshot();
   input.files.push({
-    path: "security-issues/SKILL.md",
+    path: "skills/security-issues/SKILL.md",
     text: definition(
       "security-issues",
       `Use when writing GitHub issues specifically for security review. ${ISSUE_DETAILS}`,
@@ -1023,7 +1102,9 @@ test("a distinct specialization can be compared without forcing a duplication fi
     },
   });
   assert.ok(
-    context.files.some((file) => file.path === "security-issues/SKILL.md"),
+    context.files.some(
+      (file) => file.path === "skills/security-issues/SKILL.md",
+    ),
   );
   assert.deepEqual(report.findings, []);
   assert.equal(report.status, "completed");

@@ -9,12 +9,13 @@
 // validate-skills.js — this script does not duplicate it.
 //
 // Usage:
-//   node scripts/review-skill.js                # review every skill
-//   node scripts/review-skill.js reviewing-skills   # review one skill
+//   node scripts/review-skill.js                       # review every skill
+//   node scripts/review-skill.js humanizer             # review one skill
+//   node scripts/review-skill.js skills/humanizer      # same, by folder
 //   node scripts/review-skill.js adr-review humanizer  # review several skills
 //
-// Checks (all non-blocking) are drawn from the vendored rubric at
-//   reviewing-skills/references/skill-best-practices.md
+// Checks (all non-blocking) are drawn from the vendored rubric in
+// the reviewing-skills skill.
 
 const fs = require("fs");
 const path = require("path");
@@ -22,12 +23,12 @@ const path = require("path");
 const {
   ROOT,
   parseSimpleYaml,
-  listSkillDirs,
+  listSkills,
+  rubricPath,
   splitFrontmatter,
 } = require("./validate-skills.js");
 const { markdownLines } = require("./check-submissions.js");
 
-const RUBRIC_REL = "reviewing-skills/references/skill-best-practices.md";
 const STALE_DAYS = 30;
 const MAX_BODY_LINES = 500;
 const MAX_NAME_LEN = 64;
@@ -86,9 +87,11 @@ function isVagueDescription(desc) {
   return desc.trim().length < 40;
 }
 
-// Review a single skill directory. Returns { name, findings: [{severity, msg}] }.
-function reviewSkill(skillName, root = ROOT) {
-  const skillDir = path.join(root, skillName);
+// Review a single skill by its repo-relative folder. Returns
+// { name, findings: [{severity, msg}] }.
+function reviewSkill(dir, root = ROOT) {
+  const skillName = path.basename(dir);
+  const skillDir = path.join(root, dir);
   const findings = [];
   const add = (severity, msg) => findings.push({ severity, msg });
 
@@ -286,13 +289,14 @@ function listMarkdownFiles(skillDir) {
 
 // Global: is the vendored rubric stale? Compares last_synced to today.
 function checkRubricStaleness() {
-  const raw = readFileSafe(path.join(ROOT, RUBRIC_REL));
+  const rubric = rubricPath();
+  const raw = rubric && readFileSafe(path.join(ROOT, rubric));
   if (raw === null) return null;
   const m = raw.match(/last_synced:\s*(\d{4}-\d{2}-\d{2})/);
   if (!m)
     return {
       severity: SUGGEST,
-      msg: `${RUBRIC_REL} has no last_synced stamp.`,
+      msg: `${rubric} has no last_synced stamp.`,
     };
   const synced = new Date(`${m[1]}T00:00:00Z`);
   const ageDays = Math.floor((Date.now() - synced.getTime()) / 86400000);
@@ -314,12 +318,17 @@ function plural(count, noun) {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-// Accepts skill names or paths (CI passes the skills a PR changes); with none,
-// reviews every skill.
-function resolveTargets(args, list = listSkillDirs) {
-  if (args.length === 0) return list();
+// Turns skill names or folder paths into skill folders; with none, returns
+// every skill's folder.
+function resolveTargets(args, skills = listSkills()) {
+  if (args.length === 0) return skills.map(({ dir }) => dir);
   return [
-    ...new Set(args.map((arg) => path.basename(arg.replace(/\/+$/, "")))),
+    ...new Set(
+      args.map((arg) => {
+        const target = path.relative(ROOT, path.resolve(ROOT, arg));
+        return skills.find(({ name }) => name === target)?.dir ?? target;
+      }),
+    ),
   ];
 }
 
@@ -357,7 +366,7 @@ function formatResults(results, stale) {
 
 function main() {
   const targets = resolveTargets(process.argv.slice(2));
-  const results = targets.map((name) => reviewSkill(name));
+  const results = targets.map((dir) => reviewSkill(dir));
   console.log(formatResults(results, checkRubricStaleness()));
 
   // Advisory by design: never fail the build.

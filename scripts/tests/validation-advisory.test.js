@@ -7,13 +7,15 @@ const { reviewSkill, resolveTargets } = require("../review-skill.js");
 function fixture(t, description, body) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "skill-advisory-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.mkdirSync(path.join(root, "example", "references"), { recursive: true });
+  fs.mkdirSync(path.join(root, "skills/example/references"), {
+    recursive: true,
+  });
   fs.writeFileSync(
-    path.join(root, "example", "SKILL.md"),
+    path.join(root, "skills/example/SKILL.md"),
     `---\nname: example\ndescription: ${description}\n---\n` + body,
   );
   fs.writeFileSync(
-    path.join(root, "example", "references", "exists.md"),
+    path.join(root, "skills/example/references/exists.md"),
     "Reference documentation.\n",
   );
   return root;
@@ -25,7 +27,7 @@ test("XML tags and missing local references remain mechanical advisory findings"
     '"Use when <trigger>validating</trigger> skills and metadata."',
     "[Valid](references/exists.md)\n[Missing](references/missing.md)\n[External](https://example.org/missing.md)\n",
   );
-  const result = reviewSkill("example", root);
+  const result = reviewSkill("skills/example", root);
   assert.ok(result.findings.some((f) => /XML/.test(f.msg)));
   assert.ok(result.findings.some((f) => /references\/missing.md/.test(f.msg)));
   assert.ok(
@@ -37,16 +39,30 @@ test("XML tags and missing local references remain mechanical advisory findings"
 
 test("invalid scalar types do not crash the advisory reviewer", (t) => {
   const root = fixture(t, "[not, scalar]", "# Example\n");
-  assert.doesNotThrow(() => reviewSkill("example", root));
+  assert.doesNotThrow(() => reviewSkill("skills/example", root));
 });
 
-test("CLI targets accept several skills and default to the full bundle", () => {
+test("CLI targets accept skill names and folder paths and default to the full bundle", () => {
+  const skills = [
+    { name: "adr-review", dir: "plugins/dev/skills/adr-review" },
+    { name: "humanizer", dir: "skills/humanizer" },
+  ];
   assert.deepEqual(
-    resolveTargets(["adr-review/", "humanizer", "./adr-review"]),
-    ["adr-review", "humanizer"],
+    resolveTargets(
+      [
+        "humanizer",
+        "skills/humanizer/",
+        "./skills/humanizer",
+        "adr-review/",
+        "unknown",
+      ],
+      skills,
+    ),
+    ["skills/humanizer", "plugins/dev/skills/adr-review", "unknown"],
   );
-  assert.deepEqual(
-    resolveTargets([], () => ["all", "skills"]),
-    ["all", "skills"],
-  );
+  assert.deepEqual(resolveTargets([], skills), [
+    "plugins/dev/skills/adr-review",
+    "skills/humanizer",
+  ]);
+  assert.match(reviewSkill("unknown").findings[0].msg, /SKILL\.md not found/);
 });

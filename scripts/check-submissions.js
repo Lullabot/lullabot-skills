@@ -3,11 +3,7 @@
 // Semantic completeness, safety, and human approval remain review responsibilities.
 const fs = require("node:fs");
 const path = require("node:path");
-const {
-  ROOT,
-  listSkillDirs,
-  splitFrontmatter,
-} = require("./validate-skills.js");
+const { ROOT, listSkills, splitFrontmatter } = require("./validate-skills.js");
 
 // Skills that may temporarily omit Requirements and Safety and review while an
 // open issue settles their content. Portability checks still apply to them.
@@ -263,13 +259,14 @@ function checkPortability(text, file) {
   return errors;
 }
 
-function checkSkill(skillName, root = ROOT) {
+function checkSkill(dir, root = ROOT) {
+  const name = path.basename(dir);
   const errors = [];
-  const file = `${skillName}/SKILL.md`;
+  const file = `${dir}/SKILL.md`;
   const absolute = path.join(root, file);
   if (!fs.existsSync(absolute))
     return {
-      name: skillName,
+      name,
       errors: [
         { file, line: 1, rule: "skill-file", message: "Missing SKILL.md" },
       ],
@@ -277,7 +274,7 @@ function checkSkill(skillName, root = ROOT) {
   const { body, bodyLine } = splitFrontmatter(
     fs.readFileSync(absolute, "utf8"),
   );
-  for (const [title, rule, example] of SECTION_EXEMPTIONS.has(skillName)
+  for (const [title, rule, example] of SECTION_EXEMPTIONS.has(name)
     ? []
     : REQUIRED_SECTIONS) {
     const section = extractSection(body, title);
@@ -289,8 +286,8 @@ function checkSkill(skillName, root = ROOT) {
         message: `Add a "## ${title}" section outside code fences with at least one sentence of content. Comments and placeholders such as TODO, TBD, N/A, or None do not count; if there is nothing to declare, say so in a sentence, e.g. "${example}"`,
       });
   }
-  for (const relative of listTextFiles(path.join(root, skillName))) {
-    const companion = `${skillName}/${relative}`;
+  for (const relative of listTextFiles(path.join(root, dir))) {
+    const companion = `${dir}/${relative}`;
     errors.push(
       ...checkPortability(
         fs.readFileSync(path.join(root, companion), "utf8"),
@@ -298,13 +295,13 @@ function checkSkill(skillName, root = ROOT) {
       ),
     );
   }
-  return { name: skillName, errors };
+  return { name, errors };
 }
 
 function checkAll(root = ROOT) {
-  const skills = listSkillDirs(root);
+  const skills = listSkills(root);
   return {
-    errors: skills.flatMap((name) => checkSkill(name, root).errors),
+    errors: skills.flatMap(({ dir }) => checkSkill(dir, root).errors),
     count: skills.length,
   };
 }

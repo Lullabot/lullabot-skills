@@ -5,21 +5,6 @@ const path = require("node:path");
 const YAML = require("yaml");
 
 const ROOT = path.resolve(__dirname, "..");
-// Repository tooling is not part of the published skill bundle. Keep discovery
-// shared by structural, submission, and advisory checks.
-const SKIP_DIRS = new Set([
-  ".git",
-  ".github",
-  ".agents",
-  ".ai",
-  ".apm-local",
-  ".claude",
-  ".codex",
-  ".vscode",
-  "apm_modules",
-  "node_modules",
-  "scripts",
-]);
 const VALID_DISCIPLINES = new Set([
   "development",
   "content-strategy",
@@ -94,12 +79,51 @@ function parseFrontmatter(filePath) {
   return data;
 }
 
-function listSkillDirs(root = ROOT) {
+// The source of truth for the repository layout. A skill lives in one of:
+//   skills/<skill>/                    not part of any plugin
+//   plugins/<plugin>/skills/<skill>/   part of that plugin
+// Other scripts find skills through these functions, not by parsing paths.
+const SKILL_PATH = /^(?:plugins\/([^/.][^/]*)\/)?skills\/([^/.][^/]*)\/./;
+const MARKETPLACE = ".claude-plugin/marketplace.json";
+
+// Maps a repo-relative path inside a skill folder to that skill's record.
+function skillOfPath(repoPath) {
+  const match = repoPath.match(SKILL_PATH);
+  if (!match) return null;
+  const [, plugin = null, name] = match;
+  const parent = plugin ? `plugins/${plugin}/skills` : "skills";
+  return { name, dir: `${parent}/${name}`, plugin };
+}
+
+function listFolders(root, dir = "") {
+  const absolute = path.join(root, dir);
+  if (!fs.existsSync(absolute)) return [];
   return fs
-    .readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !SKIP_DIRS.has(entry.name))
-    .map((entry) => entry.name)
-    .sort();
+    .readdirSync(absolute, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+    .map((entry) => entry.name);
+}
+
+// Includes folders without a SKILL.md so the validator can report them.
+function listSkills(root = ROOT) {
+  const parents = [
+    "skills",
+    ...listFolders(root, "plugins").map((plugin) => `plugins/${plugin}/skills`),
+  ];
+  return parents
+    .flatMap((parent) =>
+      listFolders(root, parent).map((name) => `${parent}/${name}`),
+    )
+    .sort()
+    .map((dir) => skillOfPath(`${dir}/SKILL.md`));
+}
+
+// The authoring rubric's path, or null if there's no reviewing-skills skill.
+function rubricPath(root = ROOT) {
+  const skill = listSkills(root).find(
+    ({ name }) => name === "reviewing-skills",
+  );
+  return skill ? `${skill.dir}/references/skill-best-practices.md` : null;
 }
 
 function nonemptyString(value) {
@@ -152,24 +176,134 @@ function validateMetadata(meta, file, errors) {
   }
 }
 
+function readManifest(root, file, errors) {
+  const absolute = path.join(root, file);
+  if (!fs.existsSync(absolute)) {
+    errors.push(`${file}: missing; plugins need this file`);
+    return null;
+  }
+  try {
+    const data = JSON.parse(readFile(absolute));
+    if (data && typeof data === "object" && !Array.isArray(data)) return data;
+    errors.push(`${file}: must be a JSON object`);
+  } catch (error) {
+    errors.push(`${file}: invalid JSON: ${error.message}`);
+  }
+  return null;
+}
+
+function validatePlugin(root, plugin, skills, errors) {
+  const dir = `plugins/${plugin}`;
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(plugin))
+    errors.push(
+      `${dir}/: use a kebab-case plugin name, such as "my-plugin", for the folder and its manifests`,
+    );
+  if (!skills.some((skill) => skill.plugin === plugin))
+    errors.push(`${dir}/: add at least one skill in ${dir}/skills/<name>/`);
+  if (fs.existsSync(path.join(root, dir, "bin")))
+    errors.push(
+      `${dir}/bin/: move executables into a skill's scripts/ folder; plugins can't have a top-level bin/ folder`,
+    );
+  const file = `${dir}/.claude-plugin/plugin.json`;
+  const manifest = readManifest(root, file, errors);
+  if (!manifest) return null;
+  if (manifest.name !== plugin)
+    errors.push(`${file}: name must be "${plugin}" to match its folder`);
+  if (
+    !nonemptyString(manifest.description) ||
+    /[\r\n]/.test(manifest.description)
+  )
+    errors.push(`${file}: description must be a nonempty single-line string`);
+  if ("version" in manifest)
+    errors.push(`${file}: remove version; plugins aren't versioned yet`);
+  return manifest;
+}
+
+// manifests maps each plugin folder's name to its plugin.json, or to null if
+// that couldn't be read.
+function validateMarketplace(root, manifests, errors) {
+  const marketplace = readManifest(root, MARKETPLACE, errors);
+  if (!marketplace) return;
+  if (!nonemptyString(marketplace.name))
+    errors.push(`${MARKETPLACE}: name must be a nonempty string`);
+  if (!nonemptyString(marketplace.owner?.name))
+    errors.push(`${MARKETPLACE}: owner.name must be a nonempty string`);
+  if (!Array.isArray(marketplace.plugins)) {
+    errors.push(`${MARKETPLACE}: plugins must be a list with every plugin`);
+    return;
+  }
+  const sources = new Set();
+  for (const [plugin, manifest] of manifests) {
+    const source = `./plugins/${plugin}`;
+    sources.add(source);
+    const entries = marketplace.plugins.filter(
+      (entry) => entry?.name === plugin || entry?.source === source,
+    );
+    const [entry] = entries;
+    if (
+      entries.length !== 1 ||
+      entry.name !== plugin ||
+      entry.source !== source
+    )
+      errors.push(
+        `${MARKETPLACE}: plugins must have exactly one entry for "${plugin}", with that name and source "${source}"`,
+      );
+    else if (
+      manifest &&
+      "description" in entry &&
+      entry.description !== manifest.description
+    )
+      errors.push(
+        `${MARKETPLACE}: description of "${plugin}" must match its plugin.json, or be removed`,
+      );
+  }
+  for (const entry of marketplace.plugins) {
+    if (!sources.has(entry?.source))
+      errors.push(
+        `${MARKETPLACE}: source ${JSON.stringify(entry?.source ?? null)} isn't a plugin in this repository; use "./plugins/<plugin>" or remove the entry`,
+      );
+  }
+}
+
+function validateLayout(root, skills, errors) {
+  for (const folder of listFolders(root)) {
+    if (fs.existsSync(path.join(root, folder, "SKILL.md")))
+      errors.push(
+        `${folder}/: move this skill to skills/${folder}/, or to plugins/<plugin>/skills/${folder}/ if it belongs to a plugin`,
+      );
+  }
+  for (const [name, matches] of Map.groupBy(skills, (skill) => skill.name)) {
+    if (matches.length > 1)
+      errors.push(
+        `Skill name "${name}" is used by ${matches.map(({ dir }) => `${dir}/`).join(" and ")}; rename or remove one`,
+      );
+  }
+  const manifests = new Map(
+    listFolders(root, "plugins").map((plugin) => [
+      plugin,
+      validatePlugin(root, plugin, skills, errors),
+    ]),
+  );
+  if (manifests.size) validateMarketplace(root, manifests, errors);
+}
+
 function validateAll(root = ROOT) {
   const errors = [];
-  const skillDirs = listSkillDirs(root);
-  for (const skillName of skillDirs) {
-    const skillFile = path.join(root, skillName, "SKILL.md");
-    const metaFile = path.join(root, skillName, "meta.yml");
+  const skills = listSkills(root);
+  validateLayout(root, skills, errors);
+  for (const { name, dir } of skills) {
+    const skillFile = path.join(root, dir, "SKILL.md");
+    const metaFile = path.join(root, dir, "meta.yml");
     for (const file of [skillFile, metaFile]) {
       if (!fs.existsSync(file))
-        errors.push(
-          `${path.relative(root, path.dirname(file))}/ is missing ${path.basename(file)}`,
-        );
+        errors.push(`${dir}/ is missing ${path.basename(file)}`);
     }
     if (fs.existsSync(skillFile)) {
       try {
         const frontmatter = parseFrontmatter(skillFile);
-        if (frontmatter.name !== skillName)
+        if (frontmatter.name !== name)
           errors.push(
-            `${skillName}/SKILL.md: name "${frontmatter.name}" must match directory name "${skillName}"`,
+            `${dir}/SKILL.md: name "${frontmatter.name}" must match directory name "${name}"`,
           );
       } catch (error) {
         errors.push(error.message.replaceAll(root + path.sep, ""));
@@ -178,8 +312,8 @@ function validateAll(root = ROOT) {
     if (fs.existsSync(metaFile)) {
       try {
         validateMetadata(
-          parseSimpleYaml(readFile(metaFile), `${skillName}/meta.yml`),
-          `${skillName}/meta.yml`,
+          parseSimpleYaml(readFile(metaFile), `${dir}/meta.yml`),
+          `${dir}/meta.yml`,
           errors,
         );
       } catch (error) {
@@ -187,18 +321,19 @@ function validateAll(root = ROOT) {
       }
     }
   }
-  return { errors, count: skillDirs.length };
+  return { errors, count: skills.length };
 }
 
 module.exports = {
   ROOT,
-  SKIP_DIRS,
   VALID_DISCIPLINES,
   readFile,
   splitFrontmatter,
   parseFrontmatter,
   parseSimpleYaml,
-  listSkillDirs,
+  listSkills,
+  skillOfPath,
+  rubricPath,
   validateAll,
 };
 
