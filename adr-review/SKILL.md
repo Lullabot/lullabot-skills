@@ -87,6 +87,8 @@ Detect the project's stack from cheap signals before reading ADRs in full:
 
 Use each ADR's title, tags or topics, and context, the project's own included, to mark it **Not applicable** when it clearly doesn't fit the stack (e.g. a Gatsby ADR on a Drupal-only site), with a one-line reason. Don't fetch or read the full text of those. ADRs about recording decisions themselves, such as "Record architecture decisions" or "Use Markdown Architecture Decision Records", are **Follows** when the ADR directory exists and its ADRs use the format they name.
 
+When an earlier report exists (step 5), and an ADR, its status and the stack signals behind its verdict haven't changed since, keep its **Not applicable** verdict and reason without checking it again. Re-check every other verdict, since the code may have changed.
+
 ## 4. Check each applicable ADR
 
 For each remaining ADR, read its Decision section ("Decision Outcome" in MADR), including any exceptions or scope it states (e.g. "new code only", or a threshold), and turn it into concrete checks: a file that should exist, a config value, a dependency, a code pattern to search for, or a sample of the relevant code. Gather evidence as `path:line`. When a project ADR and a Lullabot ADR cover the same thing, the project's wins: mark the Lullabot ADR **Overridden** by it.

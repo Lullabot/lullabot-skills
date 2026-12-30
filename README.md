@@ -1,10 +1,10 @@
 # Lullabot Skills
 
-A bundle of [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills) maintained by Lullabot for use across client and internal projects. Each skill is also browsable individually in the [Lullabot Prompt Library](https://github.com/Lullabot/prompt_library); this repo exists to make installing all of them at once a one-liner.
+A bundle of agent-neutral skills maintained by Lullabot for use across client and internal projects. Skills work with any capable agent using their declared tools; [Claude Code](https://docs.claude.com/en/docs/claude-code/skills) is one supported installation example. Each skill is also browsable individually in the [Lullabot Prompt Library](https://github.com/Lullabot/prompt_library); this repo exists to make installing all of them at once a one-liner.
 
 ## Install
 
-From the root of any project:
+For Claude Code, from the root of any project:
 
 ```bash
 git clone https://github.com/Lullabot/lullabot-skills.git .claude/skills
@@ -46,16 +46,16 @@ Claude Code will pick up every skill automatically on the next session.
 
 ## Skill structure
 
-Each skill lives in its own folder with two required files:
+Each skill lives in its own top-level folder with two required files:
 
 ```text
 <skill-name>/
-  SKILL.md      # Claude Code skill definition (name + description frontmatter, then markdown body)
+  SKILL.md      # Agent-neutral skill definition (name + description frontmatter, then markdown body)
   meta.yml      # Lullabot prompt-library metadata
   …             # optional: scripts/, references/, assets/, etc.
 ```
 
-`meta.yml` carries the metadata the [prompt library](https://github.com/Lullabot/prompt_library) site needs to categorize and render the skill — Claude Code ignores it at runtime.
+`meta.yml` carries the metadata the [prompt library](https://github.com/Lullabot/prompt_library) site needs to categorize and render the skill — agents do not need it at runtime.
 
 ```yaml
 title: "Cloudflare Tunnel"
@@ -74,19 +74,7 @@ changelog:
 
 ## Contributing
 
-This repo is the source of truth for skill content. Edits made here flow downstream to the prompt library site automatically on push to `main`. Open PRs directly against this repo.
-
-Use Node.js 24 or later and the pinned development dependencies. Before opening
-a PR, run the same deterministic checks as CI:
-
-```bash
-npm ci
-npm run validate
-npm run check:skills
-npm run spellcheck
-```
-
-**Before committing, review your staged changes and write a `User-Facing-Change:` trailer for substantive skill changes.** Describe the user-observable effect in plain language; the public site renders these trailers as per-skill changelog entries. Cosmetic / internal commits skip the trailer. See `AGENTS.md` for the full convention.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add or change a skill.
 
 ## Planning repository changes
 
@@ -108,7 +96,7 @@ to one release. This is what lives where:
 
 ### Setting up Strikethroo
 
-1. Install Node.js 22 or later.
+1. Install Node.js 24 or later.
 2. Install [APM](https://github.com/microsoft/apm). If you'd rather not install
    it, prefix the command in the next step with
    `uvx --from apm-cli` (this needs [uv](https://docs.astral.sh/uv/)), so it
@@ -145,6 +133,9 @@ apm install
 
 You can delete the old `.claude/agents/plan-creator.md` and
 `.codex/agents/plan-creator.toml`, which are no longer used.
+
+Before running Strikethroo, check its local configuration for permission-bypass
+modes, and don't let it run unattended with elevated access.
 
 ### Upgrading Strikethroo
 

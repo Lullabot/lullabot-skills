@@ -72,13 +72,14 @@ refresh mode) and bump `last_synced`.
 
 ## Workflows and feedback loops
 
-- Break complex operations into **clear, sequential steps**. For long ones, provide a
-  checklist Claude can copy into its response and check off.
+- Use **clear, sequential steps** where order matters; for long ones, provide a checklist
+  Claude can copy into its response and check off. For judgment work, state the outcome,
+  the constraints, and how to check the result instead of scripting each step.
 - **Implement feedback loops**: run validator → fix → repeat. The "validator" can be a
   script or a reference doc Claude reads and compares against.
 - For open-ended, error-prone batch work, use **plan → validate → execute**: have Claude
   write a structured plan file, validate it with a script, then execute.
-- **Match template strictness to the output.** Say "ALWAYS use this exact structure" for data formats and API responses; offer "a sensible default, adapt as needed" when judgment helps.
+- **Match template strictness to the output.** Say "Use this exact structure" for data formats and API responses; offer "a sensible default, adapt as needed" when judgment helps.
 - **Route decision points explicitly** ("Creating new content? Follow the creation workflow. Editing? Follow the editing workflow."). When a workflow grows large, move it into its own file and tell Claude which file to read for which task.
 
 ## Content guidelines
@@ -127,6 +128,6 @@ Author guidance, not review checks. Don't flag a skill for lacking evidence of t
 - [ ] Forward-slash paths only.
 - [ ] No time-sensitive info (or in an "Old patterns" section).
 - [ ] Consistent terminology; examples are concrete.
-- [ ] Workflows have clear steps; quality-critical tasks have a feedback loop.
+- [ ] Order-sensitive workflows have clear steps; quality-critical tasks have a feedback loop.
 - [ ] Scripts handle errors, document constants, declare dependencies.
 - [ ] Critical operations have validation/verification steps.
