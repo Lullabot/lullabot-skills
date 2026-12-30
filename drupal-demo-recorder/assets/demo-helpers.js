@@ -2,7 +2,8 @@
  * Title screens and callouts for demo recordings.
  *
  * Inject it with page.addInitScript({ path }) before the first goto, next to
- * input-overlay.js. It adds, in the top frame:
+ * input-overlay.js. Draw title screens and callouts from the top frame;
+ * __demoTightRect() also works on elements inside iframes. It adds:
  *
  * - window.__demoScreen({ step, title, text }) and window.__demoScreenHide():
  *   a full-screen section title. Save the same object in sessionStorage
@@ -11,16 +12,17 @@
  * - window.__demoTightRect(el): the rectangle around what an element draws
  *   (its text, form controls, images, and descendants with a background or
  *   border), rather than its full box, which often runs far past its content.
+ *   Its position is in the top frame's viewport.
  * - window.__demoCallout(rect, label) and window.__demoCalloutHide(): a box
  *   around rect, its border drawn inside the padding so it stays centered,
- *   with the label beside it when it fits and above it otherwise.
+ *   with the label in the first spot beside, above, below or left of it that
+ *   covers no link, button or field.
  *
  * Colors: Lullabot's slide deck colors by default. Set window.__demoTheme =
  * { background, accent, muted } in an earlier init script for a project's
  * branding; muted is the subtitle's color.
  */
 (() => {
-  if (window.top !== window) return;
   // Lullabot's slide deck title pages: near-black, the brand red, and a
   // gray-blue subtitle (grayscale 1000, primary 800 and primary-dark 500 in
   // lullabot.com's theme). The red is 5:1 on the background, AAA for large text.
@@ -65,7 +67,7 @@
     data = null;
   }
   // Init scripts can run before the page's <html> element exists.
-  if (data) {
+  if (data && window.top === window) {
     if (document.documentElement) window.__demoScreen(data);
     else new MutationObserver((m, obs) => {
       if (document.documentElement) {
@@ -79,15 +81,31 @@
   const hasBorder = cs => ['Top', 'Right', 'Bottom', 'Left'].some(s => parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Style`] !== 'none');
   const CONTROL = /^(INPUT|SELECT|TEXTAREA|BUTTON|IMG|SVG|VIDEO|CANVAS)$/i;
 
+  // Moves a rectangle from this frame's viewport to the top frame's.
+  const toTop = rect => {
+    let { x, y } = rect;
+    try {
+      for (let w = window; w !== window.top && w.frameElement; w = w.parent) {
+        const frame = w.frameElement;
+        const r = frame.getBoundingClientRect();
+        x += r.left + frame.clientLeft;
+        y += r.top + frame.clientTop;
+      }
+    } catch (e) { /* cross-origin ancestor: best effort */ }
+    return { ...rect, x, y };
+  };
+
   window.__demoTightRect = el => {
     const outer = el.getBoundingClientRect();
-    const whole = { x: outer.left, y: outer.top, width: outer.width, height: outer.height };
+    if (!outer.width && !outer.height && !el.checkVisibility()) throw new Error('__demoTightRect: the element is hidden');
+    const whole = toTop({ x: outer.left, y: outer.top, width: outer.width, height: outer.height });
     const cs = getComputedStyle(el);
-    // An element that draws its own box, such as a button or a message, is
-    // boxed whole.
-    if (CONTROL.test(el.tagName) || hasBackground(cs)) return whole;
+    // An element that draws its own box, such as a button, a message or a
+    // fieldset, is boxed whole.
+    if (CONTROL.test(el.tagName) || hasBackground(cs) || hasBorder(cs)) return whole;
     const boxes = [];
-    const visible = r => r.width > 0 && r.height > 0;
+    // Visually hidden text is usually clipped to a 1px box.
+    const visible = r => r.width > 1 && r.height > 1;
     const range = document.createRange();
     const walk = node => {
       if (node.nodeType === 3) {
@@ -99,19 +117,24 @@
       if (node.nodeType !== 1) return;
       const style = getComputedStyle(node);
       const r = node.getBoundingClientRect();
+      // Skips a closed <details>' contents. An element with display: contents
+      // has no box of its own, so checkVisibility() calls it hidden.
+      if (style.display !== 'contents' && !node.checkVisibility()) return;
       // Themes often hide real checkboxes and radios and draw their own in
       // the same place.
       if (node.tagName === 'INPUT' && /^(checkbox|radio)$/.test(node.type) && visible(r)) {
         boxes.push(r);
         return;
       }
-      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return;
-      if (!visible(r) && style.display !== 'contents') return;
+      if (style.visibility === 'hidden' || style.opacity === '0') return;
+      // A wrapper can have no height and still show its content, such as
+      // floated children.
+      if (!visible(r) && style.display !== 'contents' && style.overflow !== 'visible') return;
       if (CONTROL.test(node.tagName)) {
-        boxes.push(r);
+        if (visible(r)) boxes.push(r);
         return;
       }
-      if (hasBackground(style) || hasBorder(style)) boxes.push(r);
+      if (visible(r) && (hasBackground(style) || hasBorder(style))) boxes.push(r);
       for (const child of node.childNodes) walk(child);
     };
     for (const child of el.childNodes) walk(child);
@@ -122,7 +145,7 @@
     const y1 = Math.min(...boxes.map(r => r.top));
     const x2 = Math.max(...boxes.map(r => r.right));
     const y2 = Math.max(...boxes.map(r => r.bottom));
-    return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+    return toTop({ x: x1, y: y1, width: x2 - x1, height: y2 - y1 });
   };
 
   window.__demoCallout = (rect, label) => {
@@ -133,13 +156,14 @@
     box.id = 'demo-callout';
     // border-box: the border is inside the padding, so it sits evenly around
     // the rectangle instead of running long on the right and bottom.
-    box.style.cssText = `box-sizing:border-box;position:fixed;left:${rect.x - pad}px;top:${rect.y - pad}px;width:${rect.width + pad * 2}px;height:${rect.height + pad * 2}px;border:4px solid ${background};border-radius:10px;box-shadow:0 0 0 3px ${accent}8c;z-index:2147483645;pointer-events:none;opacity:0;transition:opacity .4s ease;`;
+    box.style.cssText = `box-sizing:border-box;position:fixed;left:${rect.x - pad}px;top:${rect.y - pad}px;width:${rect.width + pad * 2}px;height:${rect.height + pad * 2}px;border:4px solid ${background};border-radius:10px;box-shadow:0 0 0 3px ${accent};z-index:2147483645;pointer-events:none;opacity:0;transition:opacity .4s ease;`;
+    // On <html>, since a transform on <body> would shift a fixed box.
+    document.documentElement.appendChild(box);
     if (label) {
       const tag = document.createElement('div');
       tag.textContent = label;
       tag.style.cssText = `position:absolute;left:-4px;bottom:calc(100% + 14px);white-space:nowrap;background:${background};color:#fff;font:600 22px/1.2 ${font};padding:10px 16px;border-radius:8px;`;
       box.appendChild(tag);
-      document.body.appendChild(box);
       // The first spot, beside, above, below or left of the box, that stays on
       // screen and covers no control, such as a button next to the subject.
       const gap = 18;
@@ -154,18 +178,20 @@
       ];
       const hits = (a, b) => a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
       const inside = r => r.left >= bx && r.right <= bx + bw && r.top >= by && r.bottom <= by + bh;
-      const controls = [...document.querySelectorAll('a, button, input, select, textarea, [role="button"]')]
+      const controls = [...document.querySelectorAll('a, button, input, select, textarea, summary, [role="button"], [contenteditable="true"]')]
+        .filter(el => el.checkVisibility({ visibilityProperty: true }))
         .map(el => el.getBoundingClientRect())
         .filter(r => r.width && r.height && !inside(r));
       const fits = ([x, y]) => x >= 8 && y >= 8 && x + w <= window.innerWidth - 8 && y + h <= window.innerHeight - 8
         && !controls.some(r => hits({ x, y, w, h }, r));
-      const [x, y] = spots.find(fits) || spots[1];
+      // When no spot fits, above the box, moved back on screen even if that
+      // covers part of the subject.
+      const clamp = (v, max) => Math.max(8, Math.min(v, max - 8));
+      const [x, y] = spots.find(fits)
+        || [clamp(bx, window.innerWidth - w), clamp(by - gap - h, window.innerHeight - h)];
       tag.style.left = `${x - bx - 4}px`;
       tag.style.top = `${y - by - 4}px`;
       tag.style.bottom = '';
-    }
-    else {
-      document.body.appendChild(box);
     }
     requestAnimationFrame(() => { box.style.opacity = '1'; });
   };

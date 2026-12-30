@@ -57,7 +57,7 @@ After human review of missing packages, project changes, and restart downtime, r
 
 Then decide within the approved demo scope:
 - **Which user/role** to record as. Establish login before starting video; keep the token out of narration/files. Log in with a one-time link: `LOGIN=$(ddev drush --uri=<site-url> uli --name=<user>)`, then `goto` it. The link is single-use — **regenerate it every recording run**.
-- Resolve the overlay into the container mount. If the loaded skill is outside the project, copy only `"$SKILL_DIR/assets/input-overlay.js"` (and `demo-helpers.js`, for title screens and callouts) to a reviewed project path such as `.demo-recording/` (check for existing files first). Verify the project mount with `ddev exec pwd` and `ddev exec test -f /var/www/html/.demo-recording/input-overlay.js`; then use `/var/www/html/.demo-recording/input-overlay.js` for `addInitScript`. A host absolute skill path is not automatically available inside DDEV.
+- Resolve the overlay into the container mount. If the loaded skill is outside the project, copy only `"$SKILL_DIR/assets/input-overlay.js"` (and `demo-helpers.js`, for title screens and callouts) to a reviewed project path such as `.demo-recording/` (check for existing files first). Verify the project mount with `ddev exec pwd` and `ddev exec test -f /var/www/html/.demo-recording/input-overlay.js` (and the same for `demo-helpers.js`); then use `/var/www/html/.demo-recording/input-overlay.js` for `addInitScript`. A host absolute skill path is not automatically available inside DDEV.
 
 ## Non-negotiable quality requirements
 
@@ -133,7 +133,7 @@ to the handle → `mouse.down()` → small `mouse.move` to start the native drag
 drop target's rect → `mouse.move` over it and PAUSE so `dragover` fires → `mouse.up()`.)
 
 ### Phase 3 — Record
-After the storyboard and mutations have been reviewed, one continuous `run-code` session per video (named session, e.g. `-s=rec`). Log in
+After the storyboard and mutations have been reviewed, one continuous `run-code` session per video, or per take (*Several takes* below) (named session, e.g. `-s=rec`). Log in
 first, in its own `run-code` before `video-start`: the one-time link lands on the user's
 account form ("set your new password", with their email address), which shouldn't be in
 the video. Then `video-start`, and in the recorded `run-code` inject the overlay, set the
@@ -145,9 +145,9 @@ the raw `.webm` to the project root.
 
 A video with several users, or longer than a few minutes, is easier to record as one take per user or section, joined afterwards. Each take logs in its own session and starts with its section's title screen.
 
-- **Reset first.** Before each recording, put back what the last one changed: delete its scheduled items, nodes and blocks, and restore edited content, so every take starts from the storyboard's state.
+- **Reset first.** Before each recording, put back what the last one changed: delete the content it created, and restore edited content, so every take starts from the storyboard's state.
 - **Trim each start.** A take starts on the page that was open before its title screen loaded. Find each take's first title frame (pull frames at 10 a second for its first 5 seconds and check a corner pixel's color), and start the join there with `-ss`.
-- **Look for freezes.** A take can stall for a long time and then carry on (one stalled 75 minutes with a select list open). Check each take's frame count against its length, and find a frozen stretch with ffmpeg's `freezedetect` filter, to cut it or re-record.
+- **Look for freezes.** A take can stall for a long time and then carry on. List each take's still stretches of 3 seconds or more with `ddev exec ffmpeg -i /var/www/html/<take>.webm -vf freezedetect=n=-60dB:d=3 -f null -`, and cut or re-record any that isn't a planned pause.
 - **Join** with ffmpeg's `concat` filter, giving each input `fps=25,format=yuv420p,setpts=PTS-STARTPTS`, to H.264 with `-movflags +faststart`. Keep the raw takes, scripts, and join command in `demos/<feature>/`, so one take can be re-recorded and joined again.
 
 ### Phase 4 — Process
@@ -169,7 +169,7 @@ A recording you have not watched is not done. Reports of success are not evidenc
    - [ ] **Real content rendered** — images load, text is genuine, no empty/placeholder boxes, no error/"Status:" noise.
    - [ ] **No dead-air** tail or >3s static stretch (AJAX re-renders that keep content on screen are fine).
    - [ ] Title screen or card present and readable for each step, with no flash of the page before it.
-   - [ ] Each callout's box hugs its subject evenly, and its label covers nothing.
+   - [ ] Each callout's box hugs its subject evenly, and its label covers no control or text that matters.
    - [ ] Clean **1080p** layout — no overlapping chrome, no clipping, correct resolution (`ffprobe`).
 3. Confirm **duration and resolution** with `ffprobe`.
 4. **Re-record anything that fails.** Then re-validate. Do not hand off until every box is checked on the final files.
@@ -226,7 +226,7 @@ const callout = async (locators, label, ms = 3000) => {
 };
 ```
 
-In the spike, screenshot each callout and check the box hugs its subject evenly on all sides, includes radios and checkboxes the theme redraws, and its label covers nothing.
+In the spike, screenshot each callout and check the box hugs its subject evenly on all sides, includes radios and checkboxes the theme redraws, and its label covers no text that matters: the label only avoids links, buttons, and fields, and not ones inside an iframe. Callouts show behind a native `<dialog>` modal (jQuery UI dialogs, which Drupal uses, are fine). After a long scroll, wait longer than 700 ms before measuring.
 
 ## Deliverables & housekeeping
 - Put videos/screenshots under a `demos/<feature>/` dir with a short README: what each file shows, the demo node/URL/user, and any environment caveats.
