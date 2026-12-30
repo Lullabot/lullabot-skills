@@ -20,7 +20,7 @@ check() {
 
 mkdir -p "$work/src/adrs"
 printf -- '---\nstatus: accepted\n---\n' > "$work/src/adrs/20260101-example.md"
-python3 -I -m zipfile -c "$work/good.zip" "$work/src/adrs" >/dev/null
+(cd "$work/src" && zip -qr "$work/good.zip" adrs)
 echo junk > "$work/bad.zip"
 
 # A valid archive is extracted, and the ADR directory is printed.

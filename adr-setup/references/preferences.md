@@ -2,8 +2,8 @@
 
 The ADR choices a user can set once instead of answering every time. Answers are saved in `~/.config/maintainer-skills/preferences.toml` (or under `$XDG_CONFIG_HOME`), a file other maintainer skills share:
 
-- `scripts/prefs.py --project <id> get any.adr.enabled` prints the project's value if it has one, the user's otherwise, or `unset`. The project's id is its repository's host and path, from `git remote get-url origin`, e.g. `github.com/Lullabot/example` or `git.drupalcode.org/project/helper`. `scripts/prefs.py path` prints the file's path. Reading it needs Python 3.11 or later.
-- To save an answer, edit the file, keeping its comments, and create it if it doesn't exist: `upstream = ["https://architecture.lullabot.com"]` under `[any.adr]` for all projects, or `enabled = false` under `[projects."<id>".any.adr]` for this project only. Then run `scripts/prefs.py show` to check it still parses. Saving for one project is how a project opts out of something the user otherwise wants, such as a module that doesn't use ADRs.
+- Read the file, if it exists. For each key below, use the value under `[projects."<id>".any.adr]` if the project has one, otherwise the one under `[any.adr]`. A key in neither is unset. The project's id is its repository's host and path, from `git remote get-url origin`, e.g. `github.com/Lullabot/example`. If the file isn't valid TOML, say so and treat every key as unset.
+- To save an answer, edit the file, keeping its comments, and create it if it doesn't exist: `upstream = ["https://architecture.lullabot.com"]` under `[any.adr]` for all projects, or `enabled = false` under `[projects."<id>".any.adr]` for this project only. Then read it again to check it's still valid TOML. Saving for one project is how a project opts out of something the user otherwise wants, such as a module that doesn't use ADRs.
 
 
 ## How to ask

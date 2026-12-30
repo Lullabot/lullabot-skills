@@ -11,7 +11,7 @@ Start recording a project's architecture decisions: pick an ADR directory, write
 
 - A git checkout of the project, and `git`.
 - Write access to the project for the new ADRs.
-- Optional, to find exceptions to Lullabot's ADRs: network access to `architecture.lullabot.com`, and for `scripts/fetch-lullabot-adrs.sh`, a POSIX shell, `curl` 7.68 or later, and `unzip` or `python3`.
+- Optional, to find exceptions to Lullabot's ADRs: network access to `architecture.lullabot.com`, and for `scripts/fetch-lullabot-adrs.sh`, a POSIX shell, `curl` 7.68 or later, and `unzip`.
 
 The `assets/` and `scripts/` paths are in this skill's own directory, not the project's.
 
@@ -29,7 +29,7 @@ Ask questions with your tool's multiple-choice prompt when the answers are a few
 
 ## Preferences
 
-Before step 1, read the user's ADR preferences for this project with `scripts/prefs.py`, as [references/preferences.md](references/preferences.md) describes: whether the project uses ADRs, which shared ADRs it follows, and defaults for new ADR directories. If `any.adr.enabled` is `false` for the project, say so and stop. Use the saved values without asking, and ask the unset ones together, offering to save the answers for all projects or this project only.
+Before step 1, read the user's ADR preferences for this project, as [references/preferences.md](references/preferences.md) describes: whether the project uses ADRs, which shared ADRs it follows, and defaults for new ADR directories. If `any.adr.enabled` is `false` for the project, say so and stop. Use the saved values without asking, and ask the unset ones together, offering to save the answers for all projects or this project only.
 
 ## Writing ADRs
 

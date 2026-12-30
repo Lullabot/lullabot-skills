@@ -21,6 +21,7 @@ fail() {
 }
 
 command -v curl >/dev/null 2>&1 || fail "curl is required"
+command -v unzip >/dev/null 2>&1 || fail "unzip is required"
 
 mkdir -p "$cache" || fail "can't create $cache"
 
@@ -44,19 +45,10 @@ if [ "$code" = 304 ] && [ -d "$cache/adrs" ]; then
 fi
 
 # Extract into a new directory first, so a failure leaves no partial copy.
-# unzip and Python's zipfile both keep absolute and ".." entry paths inside
-# the target directory; don't add options that change that (e.g. unzip -:).
+# unzip keeps absolute and ".." entry paths inside the target directory; don't
+# add options that change that (e.g. unzip -:).
 tmp=$(mktemp -d "$cache/extract.XXXXXX") || fail "can't create a temporary directory in $cache"
-if command -v unzip >/dev/null 2>&1; then
-  unzip -q "$cache/all-md.zip" -d "$tmp" >&2 || extracted=no
-elif command -v python3 >/dev/null 2>&1; then
-  python3 -I -m zipfile -e "$cache/all-md.zip" "$tmp" >&2 || extracted=no
-else
-  rm -rf "$tmp"
-  fail "unzip or python3 is required"
-fi
-
-if [ "${extracted:-yes}" = no ] || [ ! -d "$tmp/adrs" ]; then
+if ! unzip -q "$cache/all-md.zip" -d "$tmp" >&2 || [ ! -d "$tmp/adrs" ]; then
   rm -rf "$tmp"
   rm -f "$cache/all-md.zip" "$cache/etag"
   fail "can't extract the archive; it will be downloaded again next time"

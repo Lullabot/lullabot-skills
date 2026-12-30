@@ -11,7 +11,7 @@ Find architecture decisions a project has already made but never recorded, from 
 
 - A git checkout of the project with its commit history, and `git`.
 - Write access to the project for the ADRs the user picks.
-- Optional, to compare with Lullabot's ADRs: network access to `architecture.lullabot.com`, and for `scripts/fetch-lullabot-adrs.sh`, a POSIX shell, `curl` 7.68 or later, and `unzip` or `python3`.
+- Optional, to compare with Lullabot's ADRs: network access to `architecture.lullabot.com`, and for `scripts/fetch-lullabot-adrs.sh`, a POSIX shell, `curl` 7.68 or later, and `unzip`.
 
 The `assets/` and `scripts/` paths are in this skill's own directory, not the project's.
 
@@ -30,7 +30,7 @@ Ask questions with your tool's multiple-choice prompt when the answers are a few
 
 ## 1. Find existing ADRs
 
-First read the user's ADR preferences for this project: `scripts/prefs.py --project <id> get any.adr.enabled` and `get any.adr.upstream`, where `<id>` is the repository's host and path from `git remote get-url origin` (e.g. `github.com/Lullabot/example`). If `any.adr.enabled` is `false`, the project has opted out of ADRs: say so and stop unless the user asks to go on.
+First read the user's ADR preferences for this project: `enabled` and `upstream` under `[projects."<id>".any.adr]`, or else `[any.adr]`, in `~/.config/maintainer-skills/preferences.toml` (or under `$XDG_CONFIG_HOME`), if that file exists. `<id>` is the repository's host and path from `git remote get-url origin` (e.g. `github.com/Lullabot/example`). If `any.adr.enabled` is `false`, the project has opted out of ADRs: say so and stop unless the user asks to go on.
 
 Look for an ADR directory: `docs/adrs/`, `docs/adr/`, `doc/adr/`, `adrs/`, `adr/`, `docs/decisions/` or `architecture/`. Read each ADR's title, status and format (front matter, a Nygard `Date:` line and `## Status` section, or MADR `* Status:` and `* Date:` bullets), including proposed ones. Take the status from the `status` field or section, not the file name, and skip templates and other files that aren't ADRs.
 
@@ -42,7 +42,7 @@ Look for choices that shape how the project is built and would be costly to reve
 
 - **Dependencies:** what the project's manifests (`composer.json`, `package.json` and the like) require, e.g. a switch from webpack to Vite, or adding a search backend. Find when a package was added or removed with `git log -S'<package>' --date=short --format='%h %ad %s' -- <manifest>`.
 - **Tooling and hosting:** CI workflows, `.ddev/`, `.tugboat/`, `Taskfile.yml`, hosting and deployment config.
-- **Commits that record a change of direction:** `git log --oneline -i -E --grep 'switch|replace|migrat|adopt|remove|deprecat'`, ignoring dependency-bot commits (Renovate, Dependabot), and large commits touching many files.
+- **Commits that record a change of direction:** `git log --oneline -i -E --grep 'switch|replace|migrate|migrating|migration|adopt|remove|deprecate|deprecating|deprecation'`, ignoring dependency-bot commits (Renovate, Dependabot), and large commits touching many files.
 - **Docs:** statements of how things are done in `README.md`, `docs/`, `AGENTS.md` and `CONTRIBUTING.md`.
 - **Consistent patterns in the code:** e.g. every module declares strict types, or all front-end components follow one structure.
 
@@ -83,7 +83,7 @@ For each one the user picks:
   - each suggested reason and its alternatives, as a short line with its sources, e.g. "Faster builds (`a1b2c3d`: "Switch to Vite, webpack builds take 3 minutes"); replaced webpack";
   - "I don't know: leave a TODO";
   - free text for the user's own answer.
-- If the user picks a suggestion, write it in Context with its source, e.g. "per `a1b2c3d`", followed by this line in italics (also when the user edits it): "The reasons and alternatives above were suggested by the `adr-suggestions` AI skill from the sources cited, not written by a person. Someone who was part of the decision should check them, then remove this line." If the user doesn't know, leave `<!-- TODO: Why was this decided? -->` in the Context instead of a guess.
+- If the user picks a suggestion, write it in Context with its source, e.g. "per `a1b2c3d`", followed by this line in italics (also when the user edits it): "The reasons and alternatives above were suggested by the `adr-suggestions` AI skill from the sources cited, not written by a person. Someone who was part of the decision should check them, then remove this line." Whoever removes it, such as an agent accepting the ADR, keeps one blank line before the next heading. If the user doesn't know, leave `<!-- TODO: Why was this decided? -->` in the Context instead of a guess.
 - Write alternatives and Consequences only from what the user says or picks, or what the evidence shows (e.g. "CI needs Node 20"); otherwise leave `<!-- TODO: Consequences? -->`.
 - Cite the evidence in Context, e.g. "Introduced in `a1b2c3d` (2025-03-04), replacing webpack (`package.json:12`). <!-- TODO: Why was this decided? -->"
 - List links found in the evidence under a "References" section at the end, or the format's own (MADR's "Links"): issue and PR links in commit messages and PR descriptions, drupal.org issues in `composer.json`'s `extra.patches` and in patch files, `@see` and `@todo` links in nearby comments, and links in the docs. Copy each exactly; never build a URL from an issue key (leave `PROJ-123` as text unless the tracker's URL appears in the project), and leave out links carrying tokens or credentials.

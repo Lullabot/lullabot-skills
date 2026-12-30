@@ -17,7 +17,7 @@ Arguments (optional):
 Required:
 
 - A git checkout of the project, and `git`.
-- For Lullabot's ADRs: network access to `architecture.lullabot.com`, and for `scripts/fetch-lullabot-adrs.sh`, a POSIX shell, `curl` 7.68 or later (for `--etag-compare`), and `unzip` or `python3`. Without them, the skill reviews only the project's ADRs.
+- For Lullabot's ADRs: network access to `architecture.lullabot.com`, and for `scripts/fetch-lullabot-adrs.sh`, a POSIX shell, `curl` 7.68 or later (for `--etag-compare`), and `unzip`. Without them, the skill reviews only the project's ADRs.
 - Write access to the project for the report, and to a cache or temporary directory outside it for the download.
 
 The `assets/`, `references/` and `scripts/` paths are in this skill's own directory, not the project's.
@@ -58,7 +58,7 @@ Decide whether to include Lullabot's ADRs:
 - `lullabot` or `project` argument: do what it says.
 - An adoption ADR exists: include them, minus its exceptions.
 - No adoption ADR, but `README.md`, `AGENTS.md`, `CLAUDE.md` or other docs say the project follows Lullabot's ADRs: include them, minus any exclusions stated there. Before scanning, offer to record that as the adoption ADR, carrying over the exclusions and their reasons as exceptions (ask for any missing reason), and then to replace the original text with a link to the ADR so there's one source of truth. A section that already points to an adoption ADR, such as the one from step 10, doesn't count.
-- Otherwise: before scanning, ask whether the project will follow Lullabot's ADRs, unless the user's `any.adr.upstream` preference answers it (`scripts/prefs.py --project <id> get any.adr.upstream`, where `<id>` is the repository's host and path from `git remote get-url origin`; it follows them when the list has `https://architecture.lullabot.com`). If it will and it has an ADR directory, write "Follow Lullabot's architecture decisions" from [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md), with no exceptions yet: step 7 adds them from the review's results. Include Lullabot's ADRs. If the user opts out, review only the project's ADRs.
+- Otherwise: before scanning, ask whether the project will follow Lullabot's ADRs, unless the user's `any.adr.upstream` preference answers it (`upstream` under `[projects."<id>".any.adr]`, or else `[any.adr]`, in `~/.config/maintainer-skills/preferences.toml` (or under `$XDG_CONFIG_HOME`), if that file exists; `<id>` is the repository's host and path from `git remote get-url origin`; it follows them when the list has `https://architecture.lullabot.com`). If it will and it has an ADR directory, write "Follow Lullabot's architecture decisions" from [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md), with no exceptions yet: step 7 adds them from the review's results. Include Lullabot's ADRs. If the user opts out, review only the project's ADRs.
 
 Show each new ADR before writing it. If the project ends up with no ADRs and doesn't follow Lullabot's, there's nothing to review: say so and stop.
 
