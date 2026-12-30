@@ -580,6 +580,31 @@ test("an earlier comment is replaced with the no-skills note once skill changes 
   );
 });
 
+test("the comment ends with a link to the reporter's own workflow run when its ID is known", async () => {
+  const link =
+    "\n\n<sub>Posted by [this workflow run](https://github.com/example/skills/actions/runs/555). Its log has more detail if something here looks wrong.</sub>";
+  const f = fixture();
+  assert.equal(
+    (await runReport({ ...options(f), reporterRunId: 555 })).status,
+    "posted",
+  );
+  assert.ok(f.state.comments[0].body.endsWith(link));
+  // The no-skills note carries the same link.
+  f.state.files = [{ filename: "README.md", status: "modified" }];
+  assert.equal(
+    (await runReport({ ...options(f), reporterRunId: 555 })).status,
+    "updated",
+  );
+  assert.match(f.state.comments[0].body, /nothing to check\.\n\n<sub>/);
+  assert.ok(f.state.comments[0].body.endsWith(link));
+  // A missing or malformed ID leaves the link out rather than linking nowhere.
+  for (const reporterRunId of [undefined, NaN, 0, -1]) {
+    const g = fixture();
+    await runReport({ ...options(g), reporterRunId });
+    assert.ok(!g.state.comments[0].body.includes("this workflow run"));
+  }
+});
+
 test("submitted text in the quick checks is escaped and redacted", async () => {
   const f = fixture();
   f.state.blobText =

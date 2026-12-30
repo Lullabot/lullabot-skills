@@ -664,8 +664,17 @@ function heading(context) {
     "",
   ];
 }
+/** Link to this reporter's own run: its log holds the review details, and workflow_run runs don't show in the PR's checks. */
+function footer(context) {
+  if (!id(context.reporterRunId)) return [];
+  const url = `https://github.com/${context.repository.full_name}/actions/runs/${context.reporterRunId}`;
+  return [
+    "",
+    `<sub>Posted by [this workflow run](${url}). Its log has more detail if something here looks wrong.</sub>`,
+  ];
+}
 function renderNoSkills(context) {
-  return [...heading(context), NO_SKILLS].join("\n");
+  return [...heading(context), NO_SKILLS, ...footer(context)].join("\n");
 }
 function renderCombined(context, mechanical, report) {
   let modelSection;
@@ -692,6 +701,7 @@ function renderCombined(context, mechanical, report) {
     mechanical,
     "",
     modelSection,
+    ...footer(context),
   ].join("\n");
   requireCondition(
     Buffer.byteLength(body) <= REPORT_LIMITS.commentBytes,
@@ -766,7 +776,10 @@ async function publish(api, context, body, { create = true } = {}) {
 async function runReport(options) {
   let diagnostics = [];
   try {
-    const context = await resolveContext(options);
+    const context = {
+      ...(await resolveContext(options)),
+      reporterRunId: options.reporterRunId,
+    };
     let snapshot, mechanical, report;
     try {
       snapshot = await collectSnapshot(options.api, context);
@@ -854,6 +867,8 @@ async function main() {
     event,
     repository: process.env.GITHUB_REPOSITORY,
     api: createGitHubAPI(),
+    // Set by the runner for this job, never by the pull request.
+    reporterRunId: Number(process.env.GITHUB_RUN_ID),
     forkApprovalVerified:
       process.env.SKILL_REVIEW_FORK_APPROVAL_VERIFIED === "true",
   });
