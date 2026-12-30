@@ -30,12 +30,14 @@ mkdir -p "$cache" || fail "can't create $cache"
 
 if ! code=$(curl -sSfL --etag-compare "$cache/etag" --etag-save "$cache/etag" \
   -o "$cache/all-md.zip" -w '%{http_code}' "$url"); then
+  # curl can save the new ETag before the download is complete, which would make
+  # later runs skip it.
+  rm -f "$cache/all-md.zip" "$cache/etag"
   if [ -d "$cache/adrs" ]; then
     echo "fetch-lullabot-adrs: download failed, using the cached copy" >&2
     echo "$cache/adrs"
     exit 0
   fi
-  rm -f "$cache/all-md.zip" "$cache/etag"
   fail "can't download $url"
 fi
 

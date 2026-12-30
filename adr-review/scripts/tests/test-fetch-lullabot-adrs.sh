@@ -37,6 +37,7 @@ check "removes the corrupt archive" "$(ls -A "$work/bad-cache")" ""
 # A failed download falls back to the cached copy.
 out=$(ADR_REVIEW_ARCHIVE_URL="file://$work/missing.zip" sh "$script" "$work/cache" 2>/dev/null)
 check "uses the cache when the download fails" "$out" "$work/cache/adrs"
+check "downloads the archive again next time" "$(ls -A "$work/cache")" "adrs"
 
 # A failed download with nothing cached fails.
 status=0

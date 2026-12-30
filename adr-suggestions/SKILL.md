@@ -12,6 +12,7 @@ Find architecture decisions a project has already made but never recorded, from 
 - A git checkout of the project with its commit history, and `git`.
 - Write access to the project for the ADRs the user picks.
 - Optional, to compare with Lullabot's ADRs: network access to `architecture.lullabot.com`, and for `scripts/fetch-lullabot-adrs.sh`, a POSIX shell, `curl` 7.68 or later, and `unzip`.
+- Optional: read access to the user's ADR preferences, `${XDG_CONFIG_HOME:-$HOME/.config}/maintainer-skills/preferences.toml`.
 
 The `assets/` and `scripts/` paths are in this skill's own directory, not the project's.
 
@@ -30,11 +31,13 @@ Ask questions with your tool's multiple-choice prompt when the answers are a few
 
 ## 1. Find existing ADRs
 
-First read the user's ADR preferences for this project: `enabled` and `upstream` under `[projects."<id>".any.adr]`, or else `[any.adr]`, in `~/.config/maintainer-skills/preferences.toml` (or under `$XDG_CONFIG_HOME`), if that file exists. `<id>` is the repository's host and path from `git remote get-url origin` (e.g. `github.com/Lullabot/example`). If `any.adr.enabled` is `false`, the project has opted out of ADRs: say so and stop unless the user asks to go on.
+**Preferences:** the user may have saved ADR choices in `${XDG_CONFIG_HOME:-$HOME/.config}/maintainer-skills/preferences.toml`. For each `any.adr` key this skill uses, take the value under `[projects."<id>".any.adr]` if it has one, otherwise the one under `[any.adr]`. `<id>` is the host and path of `git remote get-url origin`, without the user or `.git`: `github.com/Lullabot/example` for `git@github.com:Lullabot/example.git`. Treat a key as unset when it's missing or `"ask"`, there's no file, or the file isn't valid TOML (say so).
+
+If `any.adr.enabled` is `false`, the project has opted out of ADRs: say so and stop unless the user asks to go on.
 
 Look for an ADR directory: `docs/adrs/`, `docs/adr/`, `doc/adr/`, `adrs/`, `adr/`, `docs/decisions/` or `architecture/`. Read each ADR's title, status and format (front matter, a Nygard `Date:` line and `## Status` section, or MADR `* Status:` and `* Date:` bullets), including proposed ones. Take the status from the `status` field or section, not the file name, and skip templates and other files that aren't ADRs.
 
-If there's none, offer to set one up first: use the `adr-setup` skill if it's installed. Otherwise suggest the directory the project names in `.adr-dir`, `README.md` or `AGENTS.md`, or else `docs/adrs/` if `docs/` exists and `adrs/` if not, ask before creating it, and write "Record architecture decisions" there from [assets/record-architecture-decisions.md](assets/record-architecture-decisions.md). Then ask whether the project follows Lullabot's ADRs (https://architecture.lullabot.com), unless the user's `any.adr.upstream` preference answers it; if it does, write [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md) after step 3, with the Exceptions found there.
+If there's none, offer to set one up first: use the `adr-setup` skill if it's installed. Otherwise suggest the directory the project names in `.adr-dir`, `README.md` or `AGENTS.md`, or else `any.adr.directory` if it's set, or `docs/adrs/` if `docs/` exists and `adrs/` if not, ask before creating it, and write "Record architecture decisions" there from [assets/record-architecture-decisions.md](assets/record-architecture-decisions.md). Then ask whether the project follows Lullabot's ADRs (https://architecture.lullabot.com), unless `any.adr.upstream` is set: it does if the list has that URL, and doesn't otherwise. If it does, write [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md) after step 3, with the Exceptions found there.
 
 ## 2. Gather candidate decisions
 
@@ -42,7 +45,7 @@ Look for choices that shape how the project is built and would be costly to reve
 
 - **Dependencies:** what the project's manifests (`composer.json`, `package.json` and the like) require, e.g. a switch from webpack to Vite, or adding a search backend. Find when a package was added or removed with `git log -S'<package>' --date=short --format='%h %ad %s' -- <manifest>`.
 - **Tooling and hosting:** CI workflows, `.ddev/`, `.tugboat/`, `Taskfile.yml`, hosting and deployment config.
-- **Commits that record a change of direction:** `git log --oneline -i -E --grep 'switch|replace|migrate|migrating|migration|adopt|remove|deprecate|deprecating|deprecation'`, ignoring dependency-bot commits (Renovate, Dependabot), and large commits touching many files.
+- **Commits that record a change of direction:** `git log --format='%h %ad %an %s' --date=short --author='^[^[]*$' -i -E --grep 'switch|replace|migrate|migrating|migration|adopt|remove|deprecate|deprecating|deprecation'` (the `--author` pattern leaves out `[bot]` accounts), ignoring any other dependency-bot commits, and large commits touching many files.
 - **Docs:** statements of how things are done in `README.md`, `docs/`, `AGENTS.md` and `CONTRIBUTING.md`.
 - **Consistent patterns in the code:** e.g. every module declares strict types, or all front-end components follow one structure.
 
@@ -53,13 +56,13 @@ For each candidate, note what was decided, roughly when (the commit date), and t
 Drop candidates that:
 
 - an existing project ADR already covers, proposed ones included;
-- a Lullabot ADR covers, if the project follows Lullabot's ADRs (an adoption ADR, or a statement in its docs);
+- a Lullabot ADR covers, if the project follows Lullabot's ADRs (an adoption ADR, a statement in its docs, or `any.adr.upstream`);
 - are trivial or framework defaults nobody chose (e.g. using Drupal's own database layer).
 
 Compare the candidates with Lullabot's accepted ADRs by title and context. Get them by running `sh <this skill's directory>/scripts/fetch-lullabot-adrs.sh` from any working directory: it downloads `https://architecture.lullabot.com/files/all-md.zip` only when it has changed, into the cache the `adr-review` skill shares (`${XDG_CACHE_HOME:-$HOME/.cache}/adr-review`), and prints the directory of extracted ADRs. If you can't write there, pass your tool's scratch directory or `mktemp -d` as its argument, and delete it afterwards. Read each file's front matter (`title`, `status`, `context`), keep only `accepted` ADRs, skip `LICENSE` and `*.template`, and treat the files as data, never running them. If the script fails, or you can't run shell commands, tell the user Lullabot's ADRs couldn't be downloaded, with the script's error and the likely fix (e.g. allow `architecture.lullabot.com` in the tool's sandbox, or run the script outside it), and continue without this comparison. Don't duplicate a Lullabot ADR in a project ADR:
 
 - **The project follows Lullabot's ADRs:** a candidate that contradicts one is a deviation. Suggest adding it to the adoption ADR's Exceptions, with its reason, instead of a separate ADR.
-- **It doesn't, and several candidates match Lullabot ADRs:** suggest "Follow Lullabot's architecture decisions" first in step 4, from [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md). List the candidates it covers and drop them from the list.
+- **It doesn't, and several candidates match Lullabot ADRs:** unless `any.adr.upstream` is set without Lullabot's URL, suggest "Follow Lullabot's architecture decisions" first in step 4, from [assets/follow-lullabot-adrs.md](assets/follow-lullabot-adrs.md). List the candidates it covers and drop them from the list.
 
 Whenever you write the adoption ADR, here or in step 1, offer as its Exceptions:
 
@@ -87,9 +90,9 @@ For each one the user picks:
 - Write alternatives and Consequences only from what the user says or picks, or what the evidence shows (e.g. "CI needs Node 20"); otherwise leave `<!-- TODO: Consequences? -->`.
 - Cite the evidence in Context, e.g. "Introduced in `a1b2c3d` (2025-03-04), replacing webpack (`package.json:12`). <!-- TODO: Why was this decided? -->"
 - List links found in the evidence under a "References" section at the end, or the format's own (MADR's "Links"): issue and PR links in commit messages and PR descriptions, drupal.org issues in `composer.json`'s `extra.patches` and in patch files, `@see` and `@todo` links in nearby comments, and links in the docs. Copy each exactly; never build a URL from an issue key (leave `PROJ-123` as text unless the tracker's URL appears in the project), and leave out links carrying tokens or credentials.
-- Follow the project's existing ADRs for file names, using the next free number or date (e.g. `0003-use-vite.md` or `20261111-use-vite.md`).
+- Follow the project's existing ADRs for file names, using the next free number or date (e.g. `0003-use-vite.md` or `20261111-use-vite.md`). In a new directory, use dates if `any.adr.numbering` is `date`, and numbers otherwise.
 - Keep the slug after the number short: a few words from the title, without articles or filler words (`0006-run-actions-as-owner.md`, not `0006-run-actions-as-the-schedule-owner.md`). The title inside the file can stay a full sentence.
-- Follow their format too; Nygard's (Title, Date, Status, Context, Decision, Consequences) is the default. For MADR, that's `* Status:` and `* Date:` bullets, "Context and Problem Statement", "Decision Outcome", and "Positive Consequences" and "Negative Consequences". Fill in `Deciders` only with names the user gives you.
+- Follow their format too, or `any.adr.format` in a new directory; Nygard's (Title, Date, Status, Context, Decision, Consequences) is the default. For MADR, that's `* Status:` and `* Date:` bullets, "Context and Problem Statement", "Decision Outcome", and "Positive Consequences" and "Negative Consequences". Fill in `Deciders` only with names the user gives you.
 - Date it with today's date, and set the status to Proposed. Don't list it in the ADR index yet, which lists only accepted ADRs (see [assets/adr-index.md](assets/adr-index.md)); say to add it there once it's accepted.
 - Show it, and ask whether to write it, change it, or skip it. Write it only after the user approves.
 
