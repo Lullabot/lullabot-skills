@@ -58,8 +58,10 @@ if [ ! -d .ddev ]; then
   exit 1
 fi
 
-# The project must be up so the site responds and we can exec into it.
-if ! ddev describe >/dev/null 2>&1; then
+# The project must be up so the site responds and we can exec into it. ddev
+# describe also succeeds for a stopped or paused project, so read its status.
+# grep reads all the output: with pipefail, grep -q's early exit can fail ddev.
+if ! ddev describe -j 2>/dev/null | grep '"status_desc": *"running"' >/dev/null; then
   if [ "$apply" != 1 ]; then
     echo "DDEV unavailable or stopped. Review setup and start effects before --apply."
     exit 1
