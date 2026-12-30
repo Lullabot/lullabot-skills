@@ -1,0 +1,16 @@
+# The @Lullabot/skill-review team doesn't exist yet, so these rules won't request
+# anyone's review until an admin creates it. Making its approval required is a
+# separate branch protection setting.
+#
+# Code files anywhere in the repo need the team's review. Skill Markdown doesn't.
+*.js @Lullabot/skill-review
+*.cjs @Lullabot/skill-review
+*.mjs @Lullabot/skill-review
+*.py @Lullabot/skill-review
+*.php @Lullabot/skill-review
+*.sh @Lullabot/skill-review
+*.bash @Lullabot/skill-review
+
+# Workflow changes and ownership changes require the same qualified review.
+/.github/workflows/ @Lullabot/skill-review
+/.github/CODEOWNERS @Lullabot/skill-review

@@ -1,10 +1,10 @@
 <!-- source: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices -->
-<!-- last_synced: 2026-09-22 -->
+<!-- last_synced: 2026-12-11 -->
 
 # Skill authoring best practices (rubric)
 
 A curated checklist distilled from Anthropic's skill-authoring best practices, scoped to
-this repo's review workflow. The canonical, always-current source is the URL in the comment
+this repo's agent-neutral review workflow. Product-specific examples describe the upstream source, not required runtime dependencies. This rubric is advisory; repository structural, Requirements, Safety and review, portability, and spelling checks have their own blocking rules. Automated model advice does not establish human review. The canonical, always-current source is the URL in the comment
 above. Refresh this file with `scripts/sync-best-practices.sh` (see the `reviewing-skills`
 refresh mode) and bump `last_synced`.
 
@@ -72,13 +72,14 @@ refresh mode) and bump `last_synced`.
 
 ## Workflows and feedback loops
 
-- Break complex operations into **clear, sequential steps**. For long ones, provide a
-  checklist Claude can copy into its response and check off.
+- Use **clear, sequential steps** where order matters; for long ones, provide a checklist
+  Claude can copy into its response and check off. For judgment work, state the outcome,
+  the constraints, and how to check the result instead of scripting each step.
 - **Implement feedback loops**: run validator → fix → repeat. The "validator" can be a
   script or a reference doc Claude reads and compares against.
 - For open-ended, error-prone batch work, use **plan → validate → execute**: have Claude
   write a structured plan file, validate it with a script, then execute.
-- **Match template strictness to the output.** Say "ALWAYS use this exact structure" for data formats and API responses; offer "a sensible default, adapt as needed" when judgment helps.
+- **Match template strictness to the output.** Say "Use this exact structure" for data formats and API responses; offer "a sensible default, adapt as needed" when judgment helps.
 - **Route decision points explicitly** ("Creating new content? Follow the creation workflow. Editing? Follow the editing workflow."). When a workflow grows large, move it into its own file and tell Claude which file to read for which task.
 
 ## Content guidelines
@@ -103,8 +104,9 @@ refresh mode) and bump `last_synced`.
   vs. "See `analyze_form.py` for the algorithm" (read as reference). Prefer execution for
   deterministic operations.
 - **Declare dependencies.** Don't assume packages are installed; list required packages and
-  the install command. claude.ai can install from npm and PyPI at runtime; the Claude API
-  runtime has no network access and no runtime package installation.
+  the install command. claude.ai can install from npm and PyPI and pull from GitHub
+  repositories at runtime; the Claude API runtime has no network access and no runtime
+  package installation.
 - **Make validation output specific.** A validator that says "Field 'signature_date' not found. Available fields: customer_name, order_total, signature_date_signed" lets Claude fix the problem; "invalid input" doesn't.
 - **Prefer bundled utility scripts** for deterministic operations. They're more reliable than generated code, and only their output costs context.
 - Use **fully qualified MCP tool names** (`ServerName:tool_name`) to avoid "tool not found".
@@ -126,6 +128,6 @@ Author guidance, not review checks. Don't flag a skill for lacking evidence of t
 - [ ] Forward-slash paths only.
 - [ ] No time-sensitive info (or in an "Old patterns" section).
 - [ ] Consistent terminology; examples are concrete.
-- [ ] Workflows have clear steps; quality-critical tasks have a feedback loop.
+- [ ] Order-sensitive workflows have clear steps; quality-critical tasks have a feedback loop.
 - [ ] Scripts handle errors, document constants, declare dependencies.
 - [ ] Critical operations have validation/verification steps.

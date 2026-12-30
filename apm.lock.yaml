@@ -1,0 +1,1369 @@
+lockfile_version: '4'
+apm_version: 0.39.3
+manifest_targets:
+- claude
+- codex
+dependencies:
+- repo_url: e0ipso/strikethroo
+  name: strikethroo
+  host: github.com
+  resolved_commit: ad1bc06799195a5ec238acc568e30a49e1b2b7b4
+  resolved_ref: v4.9.4
+  version: ad1bc06
+  package_type: marketplace_plugin
+  deployed_files:
+  - .agents/skills/st-code-review
+  - .agents/skills/st-code-review/LICENSE
+  - .agents/skills/st-code-review/SKILL.md
+  - .agents/skills/st-code-review/references/review-example.xml.md
+  - .agents/skills/st-code-review/scripts/code-review.cjs
+  - .agents/skills/st-code-review/scripts/find-strikethroo-root.cjs
+  - .agents/skills/st-code-review/scripts/validate-plan-blueprint.cjs
+  - .agents/skills/st-create-plan
+  - .agents/skills/st-create-plan/LICENSE
+  - .agents/skills/st-create-plan/SKILL.md
+  - .agents/skills/st-create-plan/scripts/check-for-updates.cjs
+  - .agents/skills/st-create-plan/scripts/find-strikethroo-root.cjs
+  - .agents/skills/st-create-plan/scripts/get-next-plan-id.cjs
+  - .agents/skills/st-execute-blueprint
+  - .agents/skills/st-execute-blueprint/LICENSE
+  - .agents/skills/st-execute-blueprint/SKILL.md
+  - .agents/skills/st-execute-blueprint/scripts/capture-base-commit.cjs
+  - .agents/skills/st-execute-blueprint/scripts/check-for-updates.cjs
+  - .agents/skills/st-execute-blueprint/scripts/check-phase-readiness.cjs
+  - .agents/skills/st-execute-blueprint/scripts/create-feature-branch.cjs
+  - .agents/skills/st-execute-blueprint/scripts/dispatch-task-execution.cjs
+  - .agents/skills/st-execute-blueprint/scripts/find-strikethroo-root.cjs
+  - .agents/skills/st-execute-blueprint/scripts/validate-plan-blueprint.cjs
+  - .agents/skills/st-execute-task
+  - .agents/skills/st-execute-task/LICENSE
+  - .agents/skills/st-execute-task/SKILL.md
+  - .agents/skills/st-execute-task/scripts/check-for-updates.cjs
+  - .agents/skills/st-execute-task/scripts/check-task-dependencies.cjs
+  - .agents/skills/st-execute-task/scripts/dispatch-task-execution.cjs
+  - .agents/skills/st-execute-task/scripts/find-strikethroo-root.cjs
+  - .agents/skills/st-execute-task/scripts/validate-plan-blueprint.cjs
+  - .agents/skills/st-full-workflow
+  - .agents/skills/st-full-workflow/LICENSE
+  - .agents/skills/st-full-workflow/SKILL.md
+  - .agents/skills/st-full-workflow/references/complexity-rubric.md
+  - .agents/skills/st-full-workflow/scripts/capture-base-commit.cjs
+  - .agents/skills/st-full-workflow/scripts/check-for-updates.cjs
+  - .agents/skills/st-full-workflow/scripts/check-phase-readiness.cjs
+  - .agents/skills/st-full-workflow/scripts/create-feature-branch.cjs
+  - .agents/skills/st-full-workflow/scripts/dispatch-task-execution.cjs
+  - .agents/skills/st-full-workflow/scripts/find-strikethroo-root.cjs
+  - .agents/skills/st-full-workflow/scripts/get-next-plan-id.cjs
+  - .agents/skills/st-full-workflow/scripts/get-next-task-id.cjs
+  - .agents/skills/st-full-workflow/scripts/route-task-execution.cjs
+  - .agents/skills/st-full-workflow/scripts/validate-plan-blueprint.cjs
+  - .agents/skills/st-generate-tasks
+  - .agents/skills/st-generate-tasks/LICENSE
+  - .agents/skills/st-generate-tasks/SKILL.md
+  - .agents/skills/st-generate-tasks/references/complexity-rubric.md
+  - .agents/skills/st-generate-tasks/scripts/check-for-updates.cjs
+  - .agents/skills/st-generate-tasks/scripts/find-strikethroo-root.cjs
+  - .agents/skills/st-generate-tasks/scripts/get-next-task-id.cjs
+  - .agents/skills/st-generate-tasks/scripts/route-task-execution.cjs
+  - .agents/skills/st-generate-tasks/scripts/validate-plan-blueprint.cjs
+  - .agents/skills/st-refine-plan
+  - .agents/skills/st-refine-plan/LICENSE
+  - .agents/skills/st-refine-plan/SKILL.md
+  - .agents/skills/st-refine-plan/scripts/check-for-updates.cjs
+  - .agents/skills/st-refine-plan/scripts/find-strikethroo-root.cjs
+  - .agents/skills/st-refine-plan/scripts/validate-plan-blueprint.cjs
+  - .claude/skills/st-code-review
+  - .claude/skills/st-code-review/LICENSE
+  - .claude/skills/st-code-review/SKILL.md
+  - .claude/skills/st-code-review/references/review-example.xml.md
+  - .claude/skills/st-code-review/scripts/code-review.cjs
+  - .claude/skills/st-code-review/scripts/find-strikethroo-root.cjs
+  - .claude/skills/st-code-review/scripts/validate-plan-blueprint.cjs
+  - .claude/skills/st-create-plan
+  - .claude/skills/st-create-plan/LICENSE
+  - .claude/skills/st-create-plan/SKILL.md
+  - .claude/skills/st-create-plan/scripts/check-for-updates.cjs
+  - .claude/skills/st-create-plan/scripts/find-strikethroo-root.cjs
+  - .claude/skills/st-create-plan/scripts/get-next-plan-id.cjs
+  - .claude/skills/st-execute-blueprint
+  - .claude/skills/st-execute-blueprint/LICENSE
+  - .claude/skills/st-execute-blueprint/SKILL.md
+  - .claude/skills/st-execute-blueprint/scripts/capture-base-commit.cjs
+  - .claude/skills/st-execute-blueprint/scripts/check-for-updates.cjs
+  - .claude/skills/st-execute-blueprint/scripts/check-phase-readiness.cjs
+  - .claude/skills/st-execute-blueprint/scripts/create-feature-branch.cjs
+  - .claude/skills/st-execute-blueprint/scripts/dispatch-task-execution.cjs
+  - .claude/skills/st-execute-blueprint/scripts/find-strikethroo-root.cjs
+  - .claude/skills/st-execute-blueprint/scripts/validate-plan-blueprint.cjs
+  - .claude/skills/st-execute-task
+  - .claude/skills/st-execute-task/LICENSE
+  - .claude/skills/st-execute-task/SKILL.md
+  - .claude/skills/st-execute-task/scripts/check-for-updates.cjs
+  - .claude/skills/st-execute-task/scripts/check-task-dependencies.cjs
+  - .claude/skills/st-execute-task/scripts/dispatch-task-execution.cjs
+  - .claude/skills/st-execute-task/scripts/find-strikethroo-root.cjs
+  - .claude/skills/st-execute-task/scripts/validate-plan-blueprint.cjs
+  - .claude/skills/st-full-workflow
+  - .claude/skills/st-full-workflow/LICENSE
+  - .claude/skills/st-full-workflow/SKILL.md
+  - .claude/skills/st-full-workflow/references/complexity-rubric.md
+  - .claude/skills/st-full-workflow/scripts/capture-base-commit.cjs
+  - .claude/skills/st-full-workflow/scripts/check-for-updates.cjs
+  - .claude/skills/st-full-workflow/scripts/check-phase-readiness.cjs
+  - .claude/skills/st-full-workflow/scripts/create-feature-branch.cjs
+  - .claude/skills/st-full-workflow/scripts/dispatch-task-execution.cjs
+  - .claude/skills/st-full-workflow/scripts/find-strikethroo-root.cjs
+  - .claude/skills/st-full-workflow/scripts/get-next-plan-id.cjs
+  - .claude/skills/st-full-workflow/scripts/get-next-task-id.cjs
+  - .claude/skills/st-full-workflow/scripts/route-task-execution.cjs
+  - .claude/skills/st-full-workflow/scripts/validate-plan-blueprint.cjs
+  - .claude/skills/st-generate-tasks
+  - .claude/skills/st-generate-tasks/LICENSE
+  - .claude/skills/st-generate-tasks/SKILL.md
+  - .claude/skills/st-generate-tasks/references/complexity-rubric.md
+  - .claude/skills/st-generate-tasks/scripts/check-for-updates.cjs
+  - .claude/skills/st-generate-tasks/scripts/find-strikethroo-root.cjs
+  - .claude/skills/st-generate-tasks/scripts/get-next-task-id.cjs
+  - .claude/skills/st-generate-tasks/scripts/route-task-execution.cjs
+  - .claude/skills/st-generate-tasks/scripts/validate-plan-blueprint.cjs
+  - .claude/skills/st-refine-plan
+  - .claude/skills/st-refine-plan/LICENSE
+  - .claude/skills/st-refine-plan/SKILL.md
+  - .claude/skills/st-refine-plan/scripts/check-for-updates.cjs
+  - .claude/skills/st-refine-plan/scripts/find-strikethroo-root.cjs
+  - .claude/skills/st-refine-plan/scripts/validate-plan-blueprint.cjs
+  deployed_file_hashes:
+    .agents/skills/st-code-review/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .agents/skills/st-code-review/SKILL.md: sha256:1900908670e4703049a129e9d3a4e08e335dbd34165ebe0df5b477e22aa0aa5b
+    .agents/skills/st-code-review/references/review-example.xml.md: sha256:422ef8a117abbdc765c9c29bd3745371f94265b4faef2bbef246f68f7cc15409
+    .agents/skills/st-code-review/scripts/code-review.cjs: sha256:b6fbd7d17da720e050cf9d227462ad2ca1ac46d6c3668eacd43d35e328b7a180
+    .agents/skills/st-code-review/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .agents/skills/st-code-review/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .agents/skills/st-create-plan/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .agents/skills/st-create-plan/SKILL.md: sha256:3c4e04d332bdc1cab12434bb6e5fbe4d01984777b7b1cfb9140393789be43155
+    .agents/skills/st-create-plan/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .agents/skills/st-create-plan/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .agents/skills/st-create-plan/scripts/get-next-plan-id.cjs: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+    .agents/skills/st-execute-blueprint/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .agents/skills/st-execute-blueprint/SKILL.md: sha256:edaf04cab53dfaf8c7ca9ffce4cb8b8dee8a9edb10eaf30ea75227f5d2a62399
+    .agents/skills/st-execute-blueprint/scripts/capture-base-commit.cjs: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+    .agents/skills/st-execute-blueprint/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .agents/skills/st-execute-blueprint/scripts/check-phase-readiness.cjs: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+    .agents/skills/st-execute-blueprint/scripts/create-feature-branch.cjs: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+    .agents/skills/st-execute-blueprint/scripts/dispatch-task-execution.cjs: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+    .agents/skills/st-execute-blueprint/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .agents/skills/st-execute-blueprint/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .agents/skills/st-execute-task/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .agents/skills/st-execute-task/SKILL.md: sha256:af93fdd2d005310ac585e0d877b76c3536f75045ce74e1cb72a017cb0e319b79
+    .agents/skills/st-execute-task/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .agents/skills/st-execute-task/scripts/check-task-dependencies.cjs: sha256:572f521c084f409807dd2e57e0e89044eb493186a66a524799f021ef55db030d
+    .agents/skills/st-execute-task/scripts/dispatch-task-execution.cjs: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+    .agents/skills/st-execute-task/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .agents/skills/st-execute-task/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .agents/skills/st-full-workflow/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .agents/skills/st-full-workflow/SKILL.md: sha256:a3089079c43f102cb418d224c4334b8eb373d0bf0644fcc5b7a3b1e2b4a8bc1e
+    .agents/skills/st-full-workflow/references/complexity-rubric.md: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+    .agents/skills/st-full-workflow/scripts/capture-base-commit.cjs: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+    .agents/skills/st-full-workflow/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .agents/skills/st-full-workflow/scripts/check-phase-readiness.cjs: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+    .agents/skills/st-full-workflow/scripts/create-feature-branch.cjs: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+    .agents/skills/st-full-workflow/scripts/dispatch-task-execution.cjs: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+    .agents/skills/st-full-workflow/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .agents/skills/st-full-workflow/scripts/get-next-plan-id.cjs: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+    .agents/skills/st-full-workflow/scripts/get-next-task-id.cjs: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+    .agents/skills/st-full-workflow/scripts/route-task-execution.cjs: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+    .agents/skills/st-full-workflow/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .agents/skills/st-generate-tasks/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .agents/skills/st-generate-tasks/SKILL.md: sha256:c1619a25288b7cfbe17f68f287c60be0f0a7c835e0dfe642507c023d1a04233b
+    .agents/skills/st-generate-tasks/references/complexity-rubric.md: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+    .agents/skills/st-generate-tasks/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .agents/skills/st-generate-tasks/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .agents/skills/st-generate-tasks/scripts/get-next-task-id.cjs: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+    .agents/skills/st-generate-tasks/scripts/route-task-execution.cjs: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+    .agents/skills/st-generate-tasks/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .agents/skills/st-refine-plan/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .agents/skills/st-refine-plan/SKILL.md: sha256:06d2ebccb51a7c4d14cf8a5866c6040a5dbaf0dd213594016085429b5eef07c0
+    .agents/skills/st-refine-plan/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .agents/skills/st-refine-plan/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .agents/skills/st-refine-plan/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .claude/skills/st-code-review/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .claude/skills/st-code-review/SKILL.md: sha256:1900908670e4703049a129e9d3a4e08e335dbd34165ebe0df5b477e22aa0aa5b
+    .claude/skills/st-code-review/references/review-example.xml.md: sha256:422ef8a117abbdc765c9c29bd3745371f94265b4faef2bbef246f68f7cc15409
+    .claude/skills/st-code-review/scripts/code-review.cjs: sha256:b6fbd7d17da720e050cf9d227462ad2ca1ac46d6c3668eacd43d35e328b7a180
+    .claude/skills/st-code-review/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .claude/skills/st-code-review/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .claude/skills/st-create-plan/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .claude/skills/st-create-plan/SKILL.md: sha256:3c4e04d332bdc1cab12434bb6e5fbe4d01984777b7b1cfb9140393789be43155
+    .claude/skills/st-create-plan/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .claude/skills/st-create-plan/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .claude/skills/st-create-plan/scripts/get-next-plan-id.cjs: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+    .claude/skills/st-execute-blueprint/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .claude/skills/st-execute-blueprint/SKILL.md: sha256:edaf04cab53dfaf8c7ca9ffce4cb8b8dee8a9edb10eaf30ea75227f5d2a62399
+    .claude/skills/st-execute-blueprint/scripts/capture-base-commit.cjs: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+    .claude/skills/st-execute-blueprint/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .claude/skills/st-execute-blueprint/scripts/check-phase-readiness.cjs: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+    .claude/skills/st-execute-blueprint/scripts/create-feature-branch.cjs: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+    .claude/skills/st-execute-blueprint/scripts/dispatch-task-execution.cjs: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+    .claude/skills/st-execute-blueprint/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .claude/skills/st-execute-blueprint/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .claude/skills/st-execute-task/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .claude/skills/st-execute-task/SKILL.md: sha256:af93fdd2d005310ac585e0d877b76c3536f75045ce74e1cb72a017cb0e319b79
+    .claude/skills/st-execute-task/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .claude/skills/st-execute-task/scripts/check-task-dependencies.cjs: sha256:572f521c084f409807dd2e57e0e89044eb493186a66a524799f021ef55db030d
+    .claude/skills/st-execute-task/scripts/dispatch-task-execution.cjs: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+    .claude/skills/st-execute-task/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .claude/skills/st-execute-task/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .claude/skills/st-full-workflow/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .claude/skills/st-full-workflow/SKILL.md: sha256:a3089079c43f102cb418d224c4334b8eb373d0bf0644fcc5b7a3b1e2b4a8bc1e
+    .claude/skills/st-full-workflow/references/complexity-rubric.md: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+    .claude/skills/st-full-workflow/scripts/capture-base-commit.cjs: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+    .claude/skills/st-full-workflow/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .claude/skills/st-full-workflow/scripts/check-phase-readiness.cjs: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+    .claude/skills/st-full-workflow/scripts/create-feature-branch.cjs: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+    .claude/skills/st-full-workflow/scripts/dispatch-task-execution.cjs: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+    .claude/skills/st-full-workflow/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .claude/skills/st-full-workflow/scripts/get-next-plan-id.cjs: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+    .claude/skills/st-full-workflow/scripts/get-next-task-id.cjs: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+    .claude/skills/st-full-workflow/scripts/route-task-execution.cjs: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+    .claude/skills/st-full-workflow/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .claude/skills/st-generate-tasks/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .claude/skills/st-generate-tasks/SKILL.md: sha256:c1619a25288b7cfbe17f68f287c60be0f0a7c835e0dfe642507c023d1a04233b
+    .claude/skills/st-generate-tasks/references/complexity-rubric.md: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+    .claude/skills/st-generate-tasks/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .claude/skills/st-generate-tasks/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .claude/skills/st-generate-tasks/scripts/get-next-task-id.cjs: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+    .claude/skills/st-generate-tasks/scripts/route-task-execution.cjs: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+    .claude/skills/st-generate-tasks/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+    .claude/skills/st-refine-plan/LICENSE: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+    .claude/skills/st-refine-plan/SKILL.md: sha256:06d2ebccb51a7c4d14cf8a5866c6040a5dbaf0dd213594016085429b5eef07c0
+    .claude/skills/st-refine-plan/scripts/check-for-updates.cjs: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+    .claude/skills/st-refine-plan/scripts/find-strikethroo-root.cjs: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+    .claude/skills/st-refine-plan/scripts/validate-plan-blueprint.cjs: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+  content_hash: sha256:3fb80fbed660ae603e6d063d2e76b9910e3b6911780c22f9ed1a8a1eb315a4a5
+  is_dev: true
+  skill_subset:
+  - '*'
+  carried_licenses:
+  - path: .apm/skills/st-code-review/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: .apm/skills/st-create-plan/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: .apm/skills/st-execute-blueprint/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: .apm/skills/st-execute-task/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: .apm/skills/st-full-workflow/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: .apm/skills/st-generate-tasks/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: .apm/skills/st-refine-plan/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: skills/st-code-review/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: skills/st-create-plan/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: skills/st-execute-blueprint/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: skills/st-execute-task/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: skills/st-full-workflow/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: skills/st-generate-tasks/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+  - path: skills/st-refine-plan/LICENSE
+    source: LICENSE
+    hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-code-review
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-code-review/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-code-review/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:1900908670e4703049a129e9d3a4e08e335dbd34165ebe0df5b477e22aa0aa5b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-code-review/references/review-example.xml.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:422ef8a117abbdc765c9c29bd3745371f94265b4faef2bbef246f68f7cc15409
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-code-review/scripts/code-review.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:b6fbd7d17da720e050cf9d227462ad2ca1ac46d6c3668eacd43d35e328b7a180
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-code-review/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-code-review/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-create-plan
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-create-plan/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-create-plan/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:3c4e04d332bdc1cab12434bb6e5fbe4d01984777b7b1cfb9140393789be43155
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-create-plan/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-create-plan/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-create-plan/scripts/get-next-plan-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:edaf04cab53dfaf8c7ca9ffce4cb8b8dee8a9edb10eaf30ea75227f5d2a62399
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/scripts/capture-base-commit.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/scripts/check-phase-readiness.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/scripts/create-feature-branch.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/scripts/dispatch-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-blueprint/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:af93fdd2d005310ac585e0d877b76c3536f75045ce74e1cb72a017cb0e319b79
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task/scripts/check-task-dependencies.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:572f521c084f409807dd2e57e0e89044eb493186a66a524799f021ef55db030d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task/scripts/dispatch-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-execute-task/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a3089079c43f102cb418d224c4334b8eb373d0bf0644fcc5b7a3b1e2b4a8bc1e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/references/complexity-rubric.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/capture-base-commit.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/check-phase-readiness.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/create-feature-branch.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/dispatch-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/get-next-plan-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/get-next-task-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/route-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-full-workflow/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:c1619a25288b7cfbe17f68f287c60be0f0a7c835e0dfe642507c023d1a04233b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/references/complexity-rubric.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/scripts/get-next-task-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/scripts/route-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-generate-tasks/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-refine-plan
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-refine-plan/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-refine-plan/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:06d2ebccb51a7c4d14cf8a5866c6040a5dbaf0dd213594016085429b5eef07c0
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-refine-plan/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-refine-plan/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: claude
+  value: .claude/skills/st-refine-plan/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-code-review
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-code-review/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-code-review/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:1900908670e4703049a129e9d3a4e08e335dbd34165ebe0df5b477e22aa0aa5b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-code-review/references/review-example.xml.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:422ef8a117abbdc765c9c29bd3745371f94265b4faef2bbef246f68f7cc15409
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-code-review/scripts/code-review.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:b6fbd7d17da720e050cf9d227462ad2ca1ac46d6c3668eacd43d35e328b7a180
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-code-review/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-code-review/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-create-plan
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-create-plan/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-create-plan/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:3c4e04d332bdc1cab12434bb6e5fbe4d01984777b7b1cfb9140393789be43155
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-create-plan/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-create-plan/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-create-plan/scripts/get-next-plan-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:edaf04cab53dfaf8c7ca9ffce4cb8b8dee8a9edb10eaf30ea75227f5d2a62399
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/scripts/capture-base-commit.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/scripts/check-phase-readiness.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/scripts/create-feature-branch.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/scripts/dispatch-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-blueprint/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:af93fdd2d005310ac585e0d877b76c3536f75045ce74e1cb72a017cb0e319b79
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task/scripts/check-task-dependencies.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:572f521c084f409807dd2e57e0e89044eb493186a66a524799f021ef55db030d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task/scripts/dispatch-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-execute-task/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a3089079c43f102cb418d224c4334b8eb373d0bf0644fcc5b7a3b1e2b4a8bc1e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/references/complexity-rubric.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/capture-base-commit.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:98067141ea1d282cd30a9ee7bc7c6aa7d50961504da148036e9cb154bd5de9ec
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/check-phase-readiness.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:bdeb7c6426745592406ec8730035f6f45740a0868aa88fa7502555e9f313bc3d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/create-feature-branch.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:5e6b70102c62176131d3c4a628bbe998d0c7e9afdc052b44ef4dc77e52f7855d
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/dispatch-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6245c4b60b0f5b8a73432eb4695a23557267819cdba209f6a9743599eb9c8cd9
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/get-next-plan-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:04af0f25ee96b5d24d29ee93267bf57fb2e71236c1a3596b237504c97eb15831
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/get-next-task-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/route-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-full-workflow/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:c1619a25288b7cfbe17f68f287c60be0f0a7c835e0dfe642507c023d1a04233b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/references/complexity-rubric.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:71be0f0cb91907ae60777021b735159630a5fccf458fe2c05cf592091fc14cba
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/scripts/get-next-task-id.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:4e2628fe5a84991e00f1747131626ddfe0b59192a2f1dfa2142ee8d78823b978
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/scripts/route-task-execution.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:6b6fc04b0b0e91ae391d3a12eddb6efa011ad218fe49e52bc2c3456e83f18a05
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-generate-tasks/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-refine-plan
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-refine-plan/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:ef938f0a92ae56999520d5c79e82777106535c75d5651ea89510761ce4373266
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-refine-plan/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:06d2ebccb51a7c4d14cf8a5866c6040a5dbaf0dd213594016085429b5eef07c0
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-refine-plan/scripts/check-for-updates.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:a13f915b663c0c9152334cb9942c11c09c8aacca84ec5685820950994c821c1a
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-refine-plan/scripts/find-strikethroo-root.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:d0ec077afd00ea62fcb9eb8106d73a128b2601a0b3077549812cbb9fbfce3194
+- kind: project-relative
+  target: codex
+  value: .agents/skills/st-refine-plan/scripts/validate-plan-blueprint.cjs
+  runtime: null
+  scope: project
+  owners:
+  - e0ipso/strikethroo
+  active_owner: e0ipso/strikethroo
+  content_hash: sha256:7ae1483852706e95436ba1e7ad56e5dbc5d4a96b9443169880164266821dad2c

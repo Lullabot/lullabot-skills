@@ -19,6 +19,12 @@
  * locator.fill() and page.evaluate(()=>el.click()) bypass real events and show
  * NOTHING — and also fail to demonstrate the genuine user workflow.
  *
+ * KEY BADGES: by default only shortcuts (Ctrl/Cmd/Alt + key) and Enter, Tab,
+ * Escape and the arrow keys get a badge; typed text already shows in its field.
+ * To badge every key, or none, set the mode in an init script added BEFORE this
+ * one:
+ *   await page.addInitScript(() => { window.__demoKeyBadges = 'all'; }); // or 'off'
+ *
  * TITLE CARDS (call from the top frame between steps):
  *   await page.evaluate((t) => window.__demoTitle(t, 2600), 'Step label');
  *
@@ -111,16 +117,23 @@
 
   const callTop = (fn, ...args) => { try { if (topWin[fn]) topWin[fn](...args); } catch (e) { /* ignore */ } };
 
+  const SPECIAL_KEYS = ['Enter', 'Tab', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
   const wireEvents = () => {
     addEventListener('mousemove', e => { const o = topOffset(); callTop('__demoCursor', e.clientX + o.x, e.clientY + o.y); }, true);
     addEventListener('mousedown', e => { const o = topOffset(); callTop('__demoDown', e.clientX + o.x, e.clientY + o.y, true); }, true);
     addEventListener('mouseup', () => callTop('__demoDown', 0, 0, false), true);
     addEventListener('keydown', e => {
+      const mode = window.__demoKeyBadges || 'shortcuts';
+      if (mode === 'off') return;
       let label = e.key === ' ' ? 'Space' : e.key;
       const mods = [];
       if (e.ctrlKey && e.key !== 'Control') mods.push('Ctrl');
       if (e.metaKey && e.key !== 'Meta') mods.push('Cmd');
       if (e.altKey && e.key !== 'Alt') mods.push('Alt');
+      // Typed text already shows in the field, so by default only badge keys
+      // nothing else on screen shows: shortcuts and SPECIAL_KEYS.
+      if (mode !== 'all' && !mods.length && !SPECIAL_KEYS.includes(e.key)) return;
       callTop('__demoKey', mods.length ? mods.join('+') + '+' + label : label);
     }, true);
   };
