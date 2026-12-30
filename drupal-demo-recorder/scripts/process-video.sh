@@ -22,7 +22,8 @@ SPEED="${3:-1.5}"
 case "${OUT}" in
   *.webm | *.mp4) echo "Give the output name without an extension: ${OUT}" >&2; exit 1 ;;
 esac
-if [ "${OUT}.webm" = "${IN}" ]; then
+# -ef also catches the same file under another path or spelling.
+if [ "${OUT}.webm" = "${IN}" ] || [ "${OUT}.webm" -ef "${IN}" ]; then
   echo "The output name must differ from the input's: ${OUT}.webm would replace ${IN}" >&2
   exit 1
 fi
