@@ -7,7 +7,22 @@ description: Use when asked to record demo videos or screenshots of a Drupal sit
 
 ## Requirements
 
-Bash, DDEV and a working container runtime; a running Drupal project with Drush and authorized demo-role access. Either host mode (Node.js with `npx`, ffmpeg and ffprobe on the host, and an installed Chrome or Edge or Playwright's own browser build) or container mode (`e0ipso/ddev-playwright-cli` with Chromium, and ffmpeg and ffprobe in the web container); see *Setup*. Host helpers use standard Unix utilities including `seq`, `cut`, `cp`, and `mkdir`. The agent needs a way to inspect images and final video. The `playwright-cli` skill or the CLI's `--help` provides command mechanics.
+Required:
+
+- Bash, and standard Unix utilities (`sed`, `grep`, `cmp`, `seq` and the like).
+- DDEV and a working container runtime. Setting up container mode needs DDEV 1.23.5 or later, for `ddev add-on get`.
+- A running Drupal project, and authorized demo-role access. Drush makes one-time login links; without it, use the site's own login command.
+- One of these (see *Setup*):
+  - Host mode: Node.js 20 or later with `npx`, ffmpeg and ffprobe on the host, and an installed Chrome or Edge or Playwright's own browser build.
+  - Container mode: `e0ipso/ddev-playwright-cli` with Chromium, and ffmpeg and ffprobe in the web container.
+- For setup with `--apply`: network access to npm and Playwright's downloads (host mode), or to GitHub and the web image's package sources (container mode).
+- A way for the agent to inspect images and the final video.
+
+Optional:
+
+- For looping WebP animations: an ffmpeg with the `libwebp_anim` encoder, which DDEV's web container has, or in host mode, `img2webp` from libwebp. GIFs need neither.
+- To check an animation's frames: ImageMagick 7 (`magick`).
+- The `playwright-cli` skill, for how its commands work. The CLI's `--help` covers them too.
 
 Resolve `SKILL_DIR` to the absolute directory containing the loaded `SKILL.md`, using the skill location supplied by the agent or locating this file. Set it explicitly (for example, `SKILL_DIR="/path/to/installed/drupal-demo-recorder"`); do not derive it from the project working directory. Run project-relative commands from the working project and use `"$SKILL_DIR/..."` for companions.
 
@@ -120,8 +135,8 @@ In order of preference:
 2. **Light global slow in post (optional polish).** `bash "$SKILL_DIR/scripts/process-video.sh" ... 1.5`
    (ffmpeg `setpts`) uniformly slows the finished video — handy to ease fast bits like AJAX
    swaps. Caveat: it ALSO stretches unavoidable reload/auto-wait pauses into dead air, so
-   keep it modest (≤1.5×) and short-wait-then-stop / trim the tail. Pass `1.0` for
-   transcode-only when you already paced at record time.
+   keep it modest (≤1.5×) and short-wait-then-stop / trim the tail. The default is `1.0`
+   (transcode only), so pass `1.5` only when you want this.
 3. **`slowMo` — avoid for final output.** Playwright's `slowMo` only inserts a fixed delay
    *before each action* → uneven snap-pause-snap motion; it does NOT slow page animations/AJAX
    or the cursor overlay, and it lengthens the live run (more timeout/flake risk). Debugging
@@ -180,7 +195,7 @@ the raw `.webm` to the work directory in host mode, or the project root in conta
 ### Phase 4 — Process
 Transcode to a shareable H.264 mp4, from the project root: `bash "$SKILL_DIR/scripts/process-video.sh" <raw>.webm demos/.../<name> [speed]`. Give `<name>` without an extension, and different from the raw file's: the script writes `<name>.webm` and `<name>.mp4`, and stops rather than replace its input.
 In host mode the raw video is in the work directory, so pass `<work dir>/<name>.webm`.
-Choose reviewed output paths: the video helpers overwrite existing output files. If you paced at record time, pass `1.0` (transcode only); use `1.5` only for the optional light
+Choose reviewed output paths: the video helpers overwrite existing output files. The default speed, `1.0`, only transcodes; pass `1.5` only for the optional light
 slow (see *Pacing*). Never add a scale filter (you recorded at final resolution).
 
 **Looping animation** (for docs, READMEs, and PR, merge request or issue descriptions that show
