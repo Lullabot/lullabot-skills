@@ -10,11 +10,14 @@
     "test": "node --test scripts/tests/*.test.js",
     "validate": "node scripts/validate-skills.js",
     "check:skills": "node scripts/check-submissions.js",
-    "spellcheck": "cspell --config cspell.json --no-progress"
+    "spellcheck": "cspell --config cspell.json --no-progress",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.20.0",
     "cspell": "10.3.6",
+    "prettier": "3.10.2",
     "yaml": "2.9.1"
   }
 }

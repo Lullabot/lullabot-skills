@@ -1,0 +1,8 @@
+# Formatting-only commits that `git blame` should skip. GitHub's blame view
+# reads this file automatically. For local blame, run once per clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Each entry must be the full SHA of the commit as it exists on main.
+# Docs: https://docs.github.com/en/repositories/working-with-files/using-files/viewing-and-understanding-files#ignore-commits-in-the-blame-view
+
+# Format scripts/ with Prettier
+15aa8d2f2b649dcb343461b94e1d767d8d035fa2

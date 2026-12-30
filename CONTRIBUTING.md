@@ -29,8 +29,8 @@ Before you ask for review, read the whole skill and make sure that:
   names the exact package and version for anything it installs.
 
 The automated review also checks skills against
-[scripts/review-policy.md](scripts/review-policy.md), a short summary of
-Lullabot's AI Usage Policy.
+[scripts/assets/review-policy.md](scripts/assets/review-policy.md), a short
+summary of Lullabot's AI Usage Policy.
 
 ## Checks
 
@@ -42,10 +42,12 @@ npm test
 npm run validate
 npm run check:skills
 npm run spellcheck
+npm run format:check
 ```
 
 If spellcheck flags a real word, such as a product or command name, add it to
-[cspell-words.txt](cspell-words.txt).
+[cspell-words.txt](cspell-words.txt). If `format:check` fails, run
+`npm run format`. Prettier only formats the files in `scripts/`.
 
 Pull requests also get an automatic comment with suggestions for improving the
 skill. It never blocks merging. To check a skill locally, run
