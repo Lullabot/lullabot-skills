@@ -3,7 +3,8 @@
 #
 # Usage: process-video.sh <input.webm> <output-basename> [speed-factor]
 #   <input.webm>       raw recording
-#   <output-basename>  output path (no extension)
+#   <output-basename>  output path (no extension), other than the input's: the
+#                      .webm it writes can't replace the file it reads
 #   [speed-factor]     PTS multiplier; 1.5 = 1.5x slower (default). Higher = slower.
 #                      Pass 1.0 for transcode-only (no slowdown) when you already
 #                      paced the run at record time (the preferred approach).
@@ -18,6 +19,13 @@ set -euo pipefail
 IN="${1:?usage: process-video.sh <input.webm> <output-basename> [speed-factor]}"
 OUT="${2:?missing output basename}"
 SPEED="${3:-1.5}"
+case "${OUT}" in
+  *.webm | *.mp4) echo "Give the output name without an extension: ${OUT}" >&2; exit 1 ;;
+esac
+if [ "${OUT}.webm" = "${IN}" ]; then
+  echo "The output name must differ from the input's: ${OUT}.webm would replace ${IN}" >&2
+  exit 1
+fi
 
 # Same mode choice as ensure-tooling.sh: the container wrote the video, so read
 # it there rather than waiting for DDEV's file sync to copy it to the host.

@@ -178,7 +178,7 @@ it can hang), and perform the storyboard with real input + title cards + scrolli
 the raw `.webm` to the work directory in host mode, or the project root in container mode.
 
 ### Phase 4 — Process
-Transcode to a shareable H.264 mp4, from the project root: `bash "$SKILL_DIR/scripts/process-video.sh" <raw>.webm demos/.../<name> [speed]`.
+Transcode to a shareable H.264 mp4, from the project root: `bash "$SKILL_DIR/scripts/process-video.sh" <raw>.webm demos/.../<name> [speed]`. Give `<name>` without an extension, and different from the raw file's: the script writes `<name>.webm` and `<name>.mp4`, and stops rather than replace its input.
 In host mode the raw video is in the work directory, so pass `<work dir>/<name>.webm`.
 Choose reviewed output paths: the video helpers overwrite existing output files. If you paced at record time, pass `1.0` (transcode only); use `1.5` only for the optional light
 slow (see *Pacing*). Never add a scale filter (you recorded at final resolution).
