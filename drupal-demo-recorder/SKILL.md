@@ -1,6 +1,6 @@
 ---
 name: drupal-demo-recorder
-description: Use when asked to record demo videos or screenshots of a Drupal site (running under DDEV) to share with people — e.g. "make a demo video of a feature", "record a walkthrough", "capture screenshots of this flow for the team", "show this working". Produces silent, validated 1080p captures with on-screen title cards and callouts, driven through the real UI with playwright-cli, on the host or in DDEV (e0ipso/ddev-playwright-cli). Do NOT use for writing automated/CI Playwright tests (use the playwright-cli skill) or for non-Drupal / non-DDEV recording.
+description: Use when asked to record demo videos or screenshots of a Drupal site (running under DDEV) to share with people — e.g. "make a demo video of a feature", "record a walkthrough", "capture screenshots of this flow for the team", "show this working". Produces silent, validated 1080p captures with on-screen title cards and callouts, driven through the real UI with playwright-cli, on the host or in DDEV (e0ipso/ddev-playwright-cli). Do NOT use for writing automated/CI Playwright tests (use the playwright-cli skill), for recorded security exploit proofs (use the drupal-security-review skill), or for non-Drupal / non-DDEV recording.
 ---
 
 # drupal-demo-recorder
