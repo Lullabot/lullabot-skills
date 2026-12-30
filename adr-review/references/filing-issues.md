@@ -12,7 +12,7 @@ Also search for a report issue from an earlier review by its title, `ADR review:
 
 ## Ask, then file
 
-Ask which to file, showing the issue titles and the existing issues you found: one issue with the full report (recommend this by default: one place to track the review), one issue per remaining deviation, or both. Create or change nothing without an explicit yes.
+Ask which to file, showing the issue titles and the existing issues you found: one issue with the full report (recommend this by default: one place to track the review), one issue per remaining deviation, or both. Then show the full title and body of each issue, and the full text of each comment, before posting it: they go to a shared tracker. Create or change nothing without an explicit yes.
 
 Start every issue body and comment you write, after its `<!-- adr-review… -->` marker if it has one, with the AI disclosure note from the report template (step 5). The marker stays first so the next review finds the issue. Only GitHub and GitLab render the `> [!NOTE]` alert; on other trackers, such as Jira, use their own callout (e.g. a Jira info panel) or a plain sentence.
 
