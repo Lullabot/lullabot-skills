@@ -141,14 +141,36 @@ EOF
   echo "  Overlay path for addInitScript: the skill's assets/input-overlay.js as the container sees it."
 }
 
-# Prints the Playwright channel of an installed Chrome or Edge, or nothing.
-find_browser_channel() {
+# Whether the browser of a Playwright channel (chrome or msedge) is installed.
+channel_installed() {
   # Playwright only launches these from /Applications, not ~/Applications.
-  [ -d "/Applications/Google Chrome.app" ] && { echo chrome; return; }
-  [ -d "/Applications/Microsoft Edge.app" ] && { echo msedge; return; }
-  command -v google-chrome >/dev/null 2>&1 && { echo chrome; return; }
-  command -v microsoft-edge >/dev/null 2>&1 && { echo msedge; return; }
-  return 0
+  case "$1" in
+    chrome) [ -d "/Applications/Google Chrome.app" ] || command -v google-chrome >/dev/null 2>&1 ;;
+    msedge) [ -d "/Applications/Microsoft Edge.app" ] || command -v microsoft-edge >/dev/null 2>&1 ;;
+  esac
+}
+
+# Prints the CLI config for a browser and channel (empty for Playwright's builds).
+host_config() {
+  local browser="$1" channel="$2"
+  if [ "$browser" = "firefox" ]; then
+    # channel is Chromium-only.
+    sed -e 's/"browserName": "chromium"/"browserName": "firefox"/' -e '/"channel":/d' "$CONFIG_SRC"
+  else
+    sed "s/\"channel\": \"chromium\"/\"channel\": \"${channel:-chromium}\"/" "$CONFIG_SRC"
+  fi
+}
+
+# Prints how to run playwright-cli in host mode. Check mode prints it too, so a
+# session on a project that's already set up gets the same details.
+host_usage() {
+  local work="$1" cli="$2"
+  echo "  Run playwright-cli from the work directory:"
+  echo "    cd \"${work}\""
+  echo "    ${cli} -s=rec open --config=\"${work}/cli.config.json\" about:blank"
+  echo "    ${cli} -s=rec video-start <name>.webm --size=1920x1080"
+  echo "  Primary site URL: $(ddev describe -j 2>/dev/null | sed -n 's/.*"primary_url": *"\([^"]*\)".*/\1/p' | head -1)"
+  echo "  Overlay path for addInitScript: ${SKILL_DIR}/assets/input-overlay.js"
 }
 
 host_mode() {
@@ -175,26 +197,43 @@ host_mode() {
   work="${work%/}/drupal-demo-recorder/${project}"
 
   cli="npx -y @playwright/cli@${CLI_VERSION}"
+  if [ -z "$browser" ]; then
+    if channel_installed chrome; then browser="chrome"
+    elif channel_installed msedge; then browser="msedge"
+    else browser="chromium"
+    fi
+  fi
   case "$browser" in
-    "") channel="$(find_browser_channel)" ;;
-    chrome|msedge) channel="$browser" ;;
+    chrome|msedge)
+      if ! channel_installed "$browser"; then
+        echo "✗ --browser=${browser}: that browser isn't installed. Install it, or use chromium, Playwright's own build." >&2
+        exit 1
+      fi
+      channel="$browser"
+      ;;
     chromium|firefox) channel="" ;;
     *) echo "✗ Unknown browser '${browser}'. Use chrome, msedge, chromium or firefox." >&2; exit 1 ;;
   esac
 
   if [ "$apply" != 1 ]; then
+    # shortcut: a matching config stands in for the earlier downloads; check the cache if a run fails on a missing build.
+    if host_config "$browser" "$channel" | cmp -s - "${work}/cli.config.json"; then
+      echo "Tooling present (host mode, ${browser}); no changes made."
+      host_usage "$work" "$cli"
+      exit 0
+    fi
+    if [ -f "${work}/cli.config.json" ]; then
+      echo "The saved host config isn't for ${browser}: ${work}/cli.config.json"
+      echo "Pass the --browser it was set up with, or use --apply to switch to ${browser}."
+    else
+      echo "Missing host config: ${work}/cli.config.json"
+    fi
     if [ -n "$channel" ]; then
       echo "✓ Installed browser found (channel: ${channel})"
     else
-      echo "• --apply would download Playwright's ${browser:-chromium} build."
+      echo "• --apply would download Playwright's ${browser} build, if it isn't in Playwright's cache."
     fi
-    # shortcut: a present config stands in for the earlier downloads; check the cache if a run fails on a missing build.
-    if [ -f "${work}/cli.config.json" ]; then
-      echo "Tooling present (host mode, ${work}); no changes made."
-      exit 0
-    fi
-    echo "Missing host config: ${work}/cli.config.json"
-    echo "Review the downloads (@playwright/cli@${CLI_VERSION} from npm, Playwright's ffmpeg build) before --apply."
+    echo "Review package identity and the downloads (@playwright/cli@${CLI_VERSION} from npm, Playwright's ffmpeg build) before --apply."
     exit 1
   fi
 
@@ -203,7 +242,6 @@ host_mode() {
     echo "✓ Using the installed browser (channel: ${channel})"
   else
     # Playwright can't drive an installed Firefox, only its own patched build.
-    browser="${browser:-chromium}"
     echo "• Making sure Playwright's ${browser} build is installed…"
     (cd "$work" && $cli install-browser "$browser")
   fi
@@ -215,22 +253,13 @@ host_mode() {
     exit 1
   fi
 
-  if [ "$browser" = "firefox" ]; then
-    # channel is Chromium-only.
-    sed -e 's/"browserName": "chromium"/"browserName": "firefox"/' -e '/"channel":/d' "$CONFIG_SRC" > "${work}/cli.config.json"
-  else
-    sed "s/\"channel\": \"chromium\"/\"channel\": \"${channel:-chromium}\"/" "$CONFIG_SRC" > "${work}/cli.config.json"
-  fi
-  echo "✓ Config: ${work}/cli.config.json (1920×1080, ${channel:-$browser})"
+  host_config "$browser" "$channel" > "${work}/cli.config.json"
+  echo "✓ Config: ${work}/cli.config.json (1920×1080, ${browser})"
 
   echo "--- verification ---"
   ffmpeg -version | head -1
-  echo "✓ Tooling ready (host mode). Run playwright-cli from the work directory:"
-  echo "    cd \"${work}\""
-  echo "    ${cli} -s=rec open --config=\"${work}/cli.config.json\" about:blank"
-  echo "    ${cli} -s=rec video-start <name>.webm --size=1920x1080"
-  echo "  Primary site URL: $(ddev describe -j 2>/dev/null | sed -n 's/.*"primary_url": *"\([^"]*\)".*/\1/p' | head -1)"
-  echo "  Overlay path for addInitScript: ${SKILL_DIR}/assets/input-overlay.js"
+  echo "✓ Tooling ready (host mode)."
+  host_usage "$work" "$cli"
 }
 
 if [ "$MODE" = "container" ]; then
@@ -240,6 +269,9 @@ elif ddev exec which playwright-cli >/dev/null 2>&1; then
   MODE="container"
 else
   echo "• No ddev-playwright-cli add-on: using host mode (pass --container to install it instead)."
+fi
+if [ "$MODE" = "container" ] && [ -n "$BROWSER" ]; then
+  echo "! --browser=${BROWSER} applies only to host mode; container mode uses the add-on's Chromium." >&2
 fi
 
 if [ "$MODE" = "container" ]; then

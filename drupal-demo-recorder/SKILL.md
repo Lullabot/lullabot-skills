@@ -53,7 +53,10 @@ bash "$SKILL_DIR/scripts/ensure-tooling.sh" --browser=firefox  # host mode's bro
 After human review of the downloads or project changes it lists (and restart downtime in
 container mode), run the same command with `--apply` to authorize these setup effects. On an
 already-equipped project it is a no-op. Check mode is the default; missing tooling is a setup
-limitation until approved.
+limitation until approved. In host mode, check mode looks only for the work directory's config,
+not Playwright's cache, so it can report tooling present after a download is gone: if a
+`playwright-cli` command fails on a missing browser or ffmpeg build, re-run setup with `--apply`
+after review.
 
 In host mode, `--browser` picks `chrome`, `msedge`, `chromium` or `firefox` (default: an
 installed Chrome, then Edge, then Chromium). Chromium and Firefox are Playwright's own builds:
@@ -79,10 +82,12 @@ its frames closely.
   DDEV once (brief downtime), only for what's missing.
 
 Both configs set a 1920×1080 viewport and `ignoreHTTPSErrors` for DDEV's self-signed
-certificate. The rest of this skill reads the same in both modes; the `playwright-cli` skill
-documents the commands. The add-on installs that skill in container mode; in host mode, if
-it isn't installed, run `npx -y @playwright/cli@<version> install --skills --global` once, or
-read `--help`.
+certificate. The `playwright-cli` commands are the same in both modes; the steps below say
+where the modes differ (the overlay path, where the raw video lands, and where ffmpeg runs).
+The `playwright-cli` skill documents the commands. The add-on installs that skill in container
+mode. In host mode, run `npx -y @playwright/cli@<version> --help`: in Claude Code and GitHub
+Copilot CLI, its `Agent skill:` line gives the path of the copy in the downloaded package, so
+read that file. In other agents, use the help text.
 
 Then decide within the approved demo scope:
 - **Which user/role** to record as. Establish login before starting video; keep the token out of narration/files. Log in with a one-time link: `LOGIN=$(ddev drush --uri=<site-url> uli --name=<user>)`, then `goto` it. The link is single-use — **regenerate it every recording run**. On a site without Drush, such as Drupal core's own checkout, use the site's own login command (`ddev drupal login`). A one-time link without `/login` at the end opens a confirmation form, so click its **Log in** button in the login `run-code`.
