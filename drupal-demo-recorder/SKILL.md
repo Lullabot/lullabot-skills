@@ -246,6 +246,14 @@ await page.waitForTimeout(900);
 
 Open the video with a title screen for the whole demo, then each section's.
 
+Save the first title of each recording earlier, at the end of the login `run-code`: the recording starts on `about:blank`, where `sessionStorage` throws a `SecurityError`. In the recorded `run-code`, leave out the first `evaluate` for that title and start with the `goto`.
+
+```js
+await page.evaluate(d => sessionStorage.setItem('demoScreen', JSON.stringify(d)),
+  { title: 'Scheduling content', text: 'One line on what the demo shows.' });
+await page.goto('about:blank');
+```
+
 **Callouts.** Scroll the element to the middle of the screen, measure what it draws with `__demoTightRect()` (its text, controls, and anything with a background or border, not its full width), and box it with a short label. Pass several locators to box them together, such as a message and the form under it:
 
 ```js
