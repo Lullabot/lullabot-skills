@@ -10,7 +10,7 @@ description: Use when asked to record demo videos or screenshots of a Drupal sit
 Required:
 
 - Bash, and standard Unix utilities (`sed`, `grep`, `cmp`, `seq` and the like).
-- DDEV and a working container runtime. Setting up container mode needs DDEV 1.23.5 or later, for `ddev add-on get`.
+- DDEV and a working container runtime. Setting up container mode needs DDEV 1.24.3 or later, which the `e0ipso/ddev-playwright-cli` add-on requires.
 - A running Drupal project, and authorized demo-role access. Drush makes one-time login links; without it, use the site's own login command.
 - One of these (see *Setup*):
   - Host mode: Node.js 20 or later with `npx`, ffmpeg and ffprobe on the host, and an installed Chrome or Edge or Playwright's own browser build.
