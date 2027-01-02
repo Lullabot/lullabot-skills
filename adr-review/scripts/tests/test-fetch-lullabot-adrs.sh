@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests fetch-lullabot-adrs.sh against local archives, without the network.
-# Usage: sh adr-review/scripts/tests/test-fetch-lullabot-adrs.sh
+# Usage: sh <skill directory>/scripts/tests/test-fetch-lullabot-adrs.sh
 
 set -eu
 
@@ -20,7 +20,7 @@ check() {
 
 mkdir -p "$work/src/adrs"
 printf -- '---\nstatus: accepted\n---\n' > "$work/src/adrs/20260101-example.md"
-python3 -I -m zipfile -c "$work/good.zip" "$work/src/adrs" >/dev/null
+(cd "$work/src" && zip -qr "$work/good.zip" adrs)
 echo junk > "$work/bad.zip"
 
 # A valid archive is extracted, and the ADR directory is printed.
@@ -37,6 +37,7 @@ check "removes the corrupt archive" "$(ls -A "$work/bad-cache")" ""
 # A failed download falls back to the cached copy.
 out=$(ADR_REVIEW_ARCHIVE_URL="file://$work/missing.zip" sh "$script" "$work/cache" 2>/dev/null)
 check "uses the cache when the download fails" "$out" "$work/cache/adrs"
+check "downloads the archive again next time" "$(ls -A "$work/cache")" "adrs"
 
 # A failed download with nothing cached fails.
 status=0

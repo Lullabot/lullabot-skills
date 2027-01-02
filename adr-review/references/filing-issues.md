@@ -12,14 +12,15 @@ Also search for a report issue from an earlier review by its title, `ADR review:
 
 ## Ask, then file
 
-Ask which to file, showing the issue titles and the existing issues you found: one issue with the full report (recommend this by default: one place to track the review), one issue per remaining deviation, or both. Create or change nothing without an explicit yes.
+Ask which to file, showing the issue titles and the existing issues you found: one issue with the full report (recommend this by default: one place to track the review), one issue per remaining deviation, or both. Then show the full title and body of each issue, and the full text of each comment, before posting it: they go to a shared tracker. Create or change nothing without an explicit yes.
 
 Start every issue body and comment you write, after its `<!-- adr-review… -->` marker if it has one, with the AI disclosure note from the report template (step 5). The marker stays first so the next review finds the issue. Only GitHub and GitLab render the `> [!NOTE]` alert; on other trackers, such as Jira, use their own callout (e.g. a Jira info panel) or a plain sentence.
 
 **The report as an issue:**
 
-- Title: `ADR review: <project name>`. Body: the report, starting with `<!-- adr-review -->` so the next review finds it, with each deviation's issue linked if you filed them.
-- If an open report issue exists, offer to update it instead of creating another. Replace its body with the new report, keeping ticked checkboxes for steps that are still in it, and add a comment with the "Changes since" summary so watchers are notified. Show the new body and the comment before posting. The tracker keeps the old body in its history.
+- Title: `ADR review: <project name>`. Body: the report, starting with `<!-- adr-review -->` so the next review finds it.
+- When a deviation has its own issue, filed now or found by the search, shorten its section in the report issue to the heading, the verdict, one line on what the project does, and the issue's link. Its details and "To resolve" steps stay in that issue, so they aren't tracked in two places. Keep the full section for deviations without their own issue. When filing both kinds, create the deviation issues first, so the report issue can link them.
+- If an open report issue exists, offer to update it instead of creating another. Replace its body with the new report, keeping ticked checkboxes for steps that are still in it, and add a comment with the "Changes since" summary so watchers are notified. Show the new body and the comment before posting. The tracker keeps the old body in its history, so in the new body, refer to the earlier report as "the previous report in this issue's edit history", never by the issue's own number.
 
 **One issue per deviation:**
 
