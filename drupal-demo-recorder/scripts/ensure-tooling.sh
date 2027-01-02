@@ -96,7 +96,7 @@ container_mode() {
     echo "✓ playwright-cli present"
   else
     echo "• Installing the e0ipso/ddev-playwright-cli add-on…"
-    ddev add-on get e0ipso/ddev-playwright-cli
+    ddev add-on get e0ipso/ddev-playwright-cli --version v1.2.3
     need_restart=1
   fi
 

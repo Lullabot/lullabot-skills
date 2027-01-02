@@ -73,7 +73,9 @@ idiomorph
 ImageOptim
 Intero
 krumo
+libwebp
 Lunaris
+magick
 opensource
 openpyxl
 pacman

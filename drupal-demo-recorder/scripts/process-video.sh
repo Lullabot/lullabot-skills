@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Slow a raw screen recording for natural pacing and transcode to a shareable mp4.
+# Transcode a raw screen recording to a shareable mp4, optionally slowing it.
 #
 # Usage: process-video.sh <input.webm> <output-basename> [speed-factor]
 #   <input.webm>       raw recording
 #   <output-basename>  output path (no extension), other than the input's: the
 #                      .webm it writes can't replace the file it reads
-#   [speed-factor]     PTS multiplier; 1.5 = 1.5x slower (default). Higher = slower.
-#                      Pass 1.0 for transcode-only (no slowdown) when you already
-#                      paced the run at record time (the preferred approach).
+#   [speed-factor]     PTS multiplier; higher = slower. The default, 1.0, only
+#                      transcodes: pace the run at record time instead. Pass 1.5
+#                      for a light slowdown, which stretches pauses too.
 #
-# Produces <output-basename>.webm (slowed, silent) and <output-basename>.mp4 (H.264).
+# Produces <output-basename>.webm (silent) and <output-basename>.mp4 (H.264).
 # Run from the DDEV project root. In container mode (the project has the
 # ddev-playwright-cli add-on), ffmpeg runs inside the web container, and both
 # paths must be relative to the project root, which is mounted at /var/www/html.
@@ -18,7 +18,7 @@
 set -euo pipefail
 IN="${1:?usage: process-video.sh <input.webm> <output-basename> [speed-factor]}"
 OUT="${2:?missing output basename}"
-SPEED="${3:-1.5}"
+SPEED="${3:-1.0}"
 case "${OUT}" in
   *.webm | *.mp4) echo "Give the output name without an extension: ${OUT}" >&2; exit 1 ;;
 esac
